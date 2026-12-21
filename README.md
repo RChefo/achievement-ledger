@@ -139,3 +139,7 @@ Run `python -m unittest discover -v`. The tests use synthetic pages and require 
 To build from source, run `python build.py`. The archive and its SHA-256 checksum go to `dist/`. Each build uses a fixed list of runtime files and stable ZIP metadata. The test suite builds the application twice, compares the bytes and exercises the archive from an isolated directory.
 
 For usage questions, use [Q&A](https://github.com/RChefo/achievement-ledger/discussions/categories/q-a). Please keep snapshots, profile HTML and account details private.
+
+### Distribution checks
+
+CI runs on Linux, Windows and macOS. To repeat the packaging check in an active virtual environment, run `python build.py`, `python -m pip install --no-deps .` and `python -I tools/check_install.py`. The check uses a temporary directory and synthetic HTML. It compares the console command and the archive, including the rendered stylesheet.
