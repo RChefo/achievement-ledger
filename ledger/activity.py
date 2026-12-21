@@ -1,0 +1,131 @@
+"""Optional read-only viewer totals via GitHub CLI. Never fetch tokens or PR titles."""
+import json
+import subprocess
+
+from .profile import TIERS, scan
+
+# Planning estimates. GitHub intentionally does not publish its eligibility rules.
+TARGETS = {
+    "pull-shark": (2, 16, 128, 1024),
+    "pair-extraordinaire": (1, 10, 24, 48),
+    "galaxy-brain": (2, 8, 16, 32),
+    "starstruck": (16, 128, 512, 4096),
+}
+UNITS = {
+    "pull-shark": "authored PRs merged",
+    "pair-extraordinaire": "coauthored PRs merged",
+    "galaxy-brain": "answers accepted",
+    "starstruck": "stars on one project",
+}
+PAGE = "pageInfo { hasNextPage endCursor }"
+PROJECTS = """
+query($cursor: String) {
+  viewer {
+    login
+    pullRequests(states: MERGED) { totalCount }
+    repositories(first: 100, after: $cursor, ownerAffiliations: OWNER,
+                 privacy: PUBLIC, isFork: false) {
+      nodes { stargazerCount }
+      %s
+    }
+  }
+}
+""" % PAGE
+ANSWERS = """
+query($cursor: String) {
+  viewer {
+    login
+    repositoryDiscussionComments(first: 100, after: $cursor) {
+      nodes { isAnswer discussion { repository { isPrivate nameWithOwner } } }
+      %s
+    }
+  }
+}
+""" % PAGE
+
+
+def fetch(query, cursor=None):
+    args = ["gh", "api", "--hostname", "github.com", "graphql", "-f", "query=" + query]
+    if cursor:
+        args += ["-f", "cursor=" + cursor]
+    try:
+        result = subprocess.run(args, timeout=40, capture_output=True, check=True)
+        return json.loads(result.stdout)["data"]["viewer"]
+    except (subprocess.SubprocessError, OSError, ValueError, TypeError, KeyError) as exc:
+        raise ValueError("GitHub query failed. Check gh auth status and connectivity.") from exc
+
+
+def pages(query, field, user):
+    cursor = None
+    seen = set()
+    while True:
+        viewer = fetch(query, cursor)
+        if viewer["login"].lower() != user.lower():
+            raise ValueError("Use the same username as the active GitHub CLI account")
+        section = viewer[field]
+        yield viewer, section["nodes"]
+        if not section["pageInfo"]["hasNextPage"]:
+            return
+        cursor = section["pageInfo"]["endCursor"]
+        if not cursor or cursor in seen:
+            raise ValueError("Incomplete GitHub results. Retry later.")
+        seen.add(cursor)
+
+
+def totals(user):
+    stars = accepted = 0
+    try:
+        for viewer, projects in pages(PROJECTS, "repositories", user):
+            merged = viewer["pullRequests"]["totalCount"]
+            stars = max([stars] + [row["stargazerCount"] for row in projects])
+        for _, comments in pages(ANSWERS, "repositoryDiscussionComments", user):
+            for comment in comments:
+                if not comment["isAnswer"]:
+                    continue
+                repo = comment["discussion"]["repository"]
+                if not repo["isPrivate"] and repo["nameWithOwner"].lower() != "community/community":
+                    accepted += 1
+    except (KeyError, TypeError) as exc:
+        raise ValueError("Incomplete GitHub results. Retry later.") from exc
+    return {"pull-shark": merged, "starstruck": stars, "galaxy-brain": accepted}
+
+
+def estimate(data, slug):
+    tier = data["badges"].get(slug)
+    targets = TARGETS[slug]
+    next_index = TIERS.index(tier) + 1 if tier else 0
+    count = data.get("activity", {}).get(slug)
+    row = {"tier": tier, "count": count, "unit": UNITS[slug],
+           "targets": dict(zip(TIERS, targets)), "next": None, "gap": None, "gold_gap": None}
+    if next_index < len(TIERS):
+        row["next"] = TIERS[next_index]
+        if count is not None:
+            row["gap"] = max(0, targets[next_index] - count)
+            row["gold_gap"] = max(0, targets[-1] - count)
+    return row
+
+
+def progress(user):
+    data = scan(user)
+    data["activity"] = totals(user)
+    return data
+
+
+def describe(data):
+    lines = ["Profile tiers are observed. Targets and gaps are estimates."]
+    for slug in TARGETS:
+        row = estimate(data, slug)
+        count = row["count"] if row["count"] is not None else "unknown"
+        tier = row["tier"] or "not visible"
+        name = slug.replace("-", " ").title()
+        lines.append(f"{name} ({tier})  |  {count} {row['unit']}")
+        if row["next"] is None:
+            lines.append("  Highest known tier displayed")
+        elif row["gap"] is None:
+            lines.append(f"  Next: {row['next']}. Eligible count unavailable.")
+        elif row["gap"] == 0:
+            lines.append("  Target reached in activity data. Check eligibility and visibility.")
+        else:
+            lines.append(f"  To {row['next']}: {row['gap']}  |  To Gold: {row['gold_gap']}")
+        lines.append("  " + "  /  ".join(f"{t} {n}" for t, n in row["targets"].items()))
+    return "\n".join(lines)

@@ -22,6 +22,13 @@ def validate(data):
     for slug, tier in cards.items():
         if not SLUG.fullmatch(slug) or tier not in TIERS:
             raise ValueError("Snapshot contains invalid cards")
+    activity = data.get("activity", {})
+    if not isinstance(activity, dict) or any(
+        key not in ("pull-shark", "starstruck", "galaxy-brain")
+        or type(value) is not int or value < 0
+        for key, value in activity.items()
+    ):
+        raise ValueError("Invalid activity counts")
     return data
 
 
