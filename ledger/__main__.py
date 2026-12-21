@@ -7,6 +7,7 @@ from pathlib import Path
 from .activity import describe, progress
 from .history import compare, load_snapshot, save_snapshot
 from .profile import scan
+from .report import export
 
 
 def display(snapshot):
@@ -31,8 +32,15 @@ def main():
     activity = commands.add_parser("progress", help="Estimate milestones for the signed-in gh account")
     activity.add_argument("user")
     activity.add_argument("--save", type=Path, help="Save a new snapshot with aggregate counts")
+    report = commands.add_parser("report", help="Render a saved snapshot as a local HTML file")
+    report.add_argument("snapshot", type=Path)
+    report.add_argument("out", type=Path)
     args = parser.parse_args()
     try:
+        if args.command == "report":
+            export(load_snapshot(args.snapshot), args.out)
+            print(f"Created {args.out}")
+            return
         if args.command == "progress":
             snapshot = progress(args.user)
             if args.save:

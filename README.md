@@ -48,6 +48,14 @@ Only `progress` uses `gh`. It checks the authenticated account and reads aggrega
 
 The [tier estimates](https://github.com/Schweinepriester/github-profile-achievements#tiers) are community observations. Eligibility can differ from visible activity. The tool never infers that a tier was awarded from a count. It reads the profile for that.
 
+## View or print a report
+
+```sh
+python -m ledger report progress.json report.html
+```
+
+Open the resulting file in a browser. The report works offline with no JavaScript or external assets. Use the browser's print dialog to save a PDF. A snapshot from `scan` shows the same milestones with unavailable counts clearly marked. The report includes the account name and any aggregate counts from the snapshot. Review it before sharing.
+
 ## What a scan means
 
 - **Base** means GitHub displays the card without a tier multiplier. Bronze, Silver and Gold come from the tier labels on the cards.
