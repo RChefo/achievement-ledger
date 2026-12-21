@@ -15,6 +15,7 @@ SOURCES = (
     "ledger/timeline.py",
     "ledger/table.py",
     "ledger/guide.py",
+    "ledger/award.py",
 )
 
 
