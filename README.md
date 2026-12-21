@@ -41,6 +41,12 @@ For snapshots taken with `progress`, add `--activity` to see increases and decre
 python -m ledger diff earlier.json later.json --activity
 ```
 
+### Review a collection
+
+Keep one account's snapshots together in a dedicated folder. Run `python -m ledger timeline snapshots` for the baseline and each subsequent change. Use `--json` for structured output. Dates are normalized to UTC. Offline scans use the time the HTML was read.
+
+The timeline checks every top-level JSON file. It ignores identical copies and stops if the folder contains mixed profiles, invalid records or conflicting readings at the same time.
+
 ## Estimate the distance to Gold
 
 For your own account, sign in with [GitHub CLI](https://cli.github.com/) and substitute its active username.
