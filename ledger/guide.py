@@ -29,6 +29,9 @@ GUIDE = {
                        TRACKER + "#disabled"),
     "finishing-touch": ("Restricted scope", "GitHub UI quality merges. External eligibility is unclear.",
                         "https://github.com/dylanatsmith?achievement=finishing-touch&tab=achievements"),
+    "proxima-pioneer": ("Internal", "Participation in GitHub's Proxima proof of concept.", TRACKER),
+    "proxima-staffshipper": ("Internal", "Participation in the Proxima Staffship launch.", TRACKER),
+    "proxima-staffuser": ("Internal", "Internal team onboarding to Proxima.", TRACKER),
 }
 
 
