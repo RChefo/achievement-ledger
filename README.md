@@ -177,6 +177,8 @@ The first form prints a compact table with no username, timestamp or contributio
 
 ## Look up a badge offline
 
+See [Reading GitHub achievement evidence](docs/evidence.md) for worked examples, GitHub sources, and explanations of differences between profile history and activity totals.
+
 Use `python -m ledger guide` for the full reference or `python -m ledger guide "Pull Shark"` for a single entry. The optional `--json` flag includes a source URL per badge. Historical and unconfirmed badges stay separate from ordinary milestones. The [community guide](https://github.com/4xmen/Get-Github-Achievements) is a useful introduction. Check the linked evidence for current availability.
 
 ## What a scan means
