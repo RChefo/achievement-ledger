@@ -36,11 +36,20 @@ def section(data, slug):
 </article>"""
 
 
-def render(data):
+def render(data, *, redact=False):
     validate(data)
     user = escape(data["login"])
     date = instant(data["read_at"])
     source = "Public profile" if data["source"] == "public" else "Saved page"
+    heading = f"@{user}"
+    stamp = f'<time datetime="{date.isoformat()}">{date:%d %b %Y · %H:%M} UTC</time>'
+    profile = f'<a href="https://github.com/{user}?tab=achievements">Open profile achievements</a>'
+    if redact:
+        data = {"badges": data["badges"]}
+        heading = "Achievement tiers"
+        stamp = '<span class="label">Redacted copy</span>'
+        source = "Badge summary"
+        profile = ""
     badges = sorted(data["badges"].items())
     items = "".join(f"<li>{escape(title(s))}<span>{t}</span></li>" for s, t in badges)
     activity = "".join(section(data, slug) for slug in TARGETS)
@@ -49,30 +58,30 @@ def render(data):
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<title>@{user} · Achievement Ledger</title>
+<title>{heading} · Achievement Ledger</title>
 <style>{css}</style></head>
 <body><main>
 <header><strong>
 <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" fill="currentColor">
 <path d="M1 2h5v24H1zm8 0h5v24H9zm8 0h10v5H17zm0 9h10v5H17zm0 10h10v5H17z"/></svg>
 Achievement Ledger</strong>
-<time datetime="{date.isoformat()}">{date:%d %b %Y · %H:%M} UTC</time></header>
-<div class="intro"><div><p class="label">{source}</p><h1>@{user}</h1></div>
+{stamp}</header>
+<div class="intro"><div><p class="label">{source}</p><h1>{heading}</h1></div>
 <p>Only visible cards confirm a tier. A missing badge may be hidden.</p></div>
 <section><h2>Visible achievements ({len(badges)})</h2><ul>{items}</ul></section>
 <section><div class="line"><h2>Progress toward Gold</h2>
 <span class="label">Estimated targets</span></div>{activity}
 <p class="note">Highlighted cells show the tier on the profile. The numbers are community estimates.
 GitHub keeps its exact rules private. Activity totals may include private work and may differ from eligible counts.</p></section>
-<footer><a href="https://github.com/{user}?tab=achievements">Open profile achievements</a>
+<footer>{profile}
 <a href="https://docs.github.com/en/account-and-profile/reference/profile-reference#earning-achievements">GitHub guidance</a>
 <a href="https://github.com/Schweinepriester/github-profile-achievements#tiers">Tier estimates</a></footer>
 </main></body></html>"""
 
 
-def export(data, path):
+def export(data, path, *, redact=False):
     if path.suffix.lower() != ".html":
         raise ValueError("Choose a .html output file")
-    document = render(data)
+    document = render(data, redact=redact)
     with path.open("x", encoding="utf-8") as stream:
         stream.write(document)

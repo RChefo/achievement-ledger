@@ -7,6 +7,22 @@ from tests.test_history import sample
 
 
 class ReportTests(unittest.TestCase):
+    def test_redaction_removes_identifiers_and_derived_gaps_from_source(self):
+        data = dict(sample(**{"pull-shark": "Bronze"}), login="private-account-75",
+                    activity={"pull-shark": 117}, source="file")
+        page = render(data, redact=True)
+        for token in ("private-account-75", "2026", "117 authored", "11 to Silver",
+                      "907 to Gold", "Saved page", "?tab=achievements", "<time"):
+            self.assertNotIn(token, page)
+        self.assertIn("Redacted copy", page)
+        self.assertIn("Pull Shark<span>Bronze", page)
+        self.assertIn("117 authored", render(data))
+
+    def test_share_copy_independent_of_private_measurements(self):
+        base = sample(quickdraw="Base")
+        other = dict(base, login="Second", source="file", activity={"starstruck": 47})
+        self.assertEqual(render(base, redact=True), render(other, redact=True))
+
     def test_observed_tier_is_highlighted_even_if_totals_are_higher(self):
         data = sample(**{"pull-shark": "Bronze", "yolo": "Base"})
         data["activity"] = {"pull-shark": 130, "starstruck": 0}

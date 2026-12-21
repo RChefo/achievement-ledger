@@ -36,10 +36,12 @@ def main():
     report = commands.add_parser("report", help="Render a saved snapshot as a local HTML file")
     report.add_argument("snapshot", type=Path)
     report.add_argument("out", type=Path)
+    report.add_argument("--redact", action="store_true",
+                        help="Omit the account, timestamp, source and activity from the HTML")
     args = parser.parse_args()
     try:
         if args.command == "report":
-            export(load_snapshot(args.snapshot), args.out)
+            export(load_snapshot(args.snapshot), args.out, redact=args.redact)
             print(f"Created {args.out}")
             return
         if args.command == "progress":
