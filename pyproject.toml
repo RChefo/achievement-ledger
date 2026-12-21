@@ -24,4 +24,4 @@ packages = ["ledger"]
 version = {attr = "ledger.__version__"}
 
 [tool.setuptools.package-data]
-ledger = ["report.css"]
+ledger = ["report.css", "explorer.css", "explorer.js"]

@@ -9,6 +9,7 @@ from . import __version__
 from .activity import UNITS, describe, progress
 from .award import inspect_award, verify
 from .doctor import diagnose, healthy
+from .explorer import explore, sample_archive
 from .guide import entries, guide_text
 from .history import changes, load_snapshot, save_snapshot
 from .markdown import summary
@@ -96,6 +97,12 @@ def csv_command(args):
 def timeline_command(args):
     result = timeline(collection(args.folder))
     print(json.dumps(result, indent=2) if args.json else "\n".join(text_timeline(result)))
+
+
+def explore_command(args):
+    records = sample_archive() if args.example else collection(args.archive)
+    explore(records, args.out, example=args.example)
+    print(f"Created {args.out}")
 
 
 def report_command(args):
@@ -191,6 +198,12 @@ def make_parser():
                           help="Exclude questions you opened and answers you selected")
     activity.add_argument("--json", action="store_true", help="Print the snapshot with counts")
     destinations(activity)
+    explorer = commands.add_parser("explore", help="Build an interactive offline history viewer")
+    explorer.set_defaults(handler=explore_command)
+    source = explorer.add_mutually_exclusive_group(required=True)
+    source.add_argument("--archive", type=Path, help="One account's folder of JSON readings")
+    source.add_argument("--example", action="store_true", help="Use only built-in fictional data")
+    explorer.add_argument("out", type=Path, help="New .html file")
     project = commands.add_parser("project", help="Check one public project owned by the gh account")
     project.set_defaults(handler=project_command)
     project.add_argument("name", help="Repository name without owner")

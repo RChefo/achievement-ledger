@@ -2,6 +2,10 @@
 
 Read the achievement cards GitHub actually displays on a profile. Keep a small local record of the names and tiers without storing page HTML or a GitHub token.
 
+![Example archive with a Pull Shark history and two tier changes](examples/explorer.png)
+
+[Explore an archive offline](#explore-an-archive-in-a-browser) or [verify an award history](#check-when-a-badge-first-appeared).
+
 ## Quick start
 
 To explore the full workflow without signing in, follow the [offline walkthrough](examples/README.md). It includes two synthetic pages and expected results.
@@ -149,6 +153,19 @@ python -m ledger report progress.json summary.html --redact
 
 Redaction omits those fields from the file itself. The combination of badges can still identify someone, and a saved signed-in page can include hidden cards. Check the list before sharing.
 
+## Explore an archive in a browser
+
+```sh
+python -m ledger explore --example sample.html
+python -m ledger explore --archive records/user-octocat history-viewer.html
+```
+
+Open the new file locally. The first command builds a demo using fictional records. The second embeds one account's readings. Keep this file private. It includes the account, timestamps, badges and measured totals for every reading.
+
+Choose an achievement to see the trend and the newest observations. The chart spaces readings equally and marks tier or visibility changes in orange. The table lists exact values and changes relative to the previous reading. Select **Only tier or visibility changes** to find transitions even where counts are missing. A blank comparison means the data is missing or its scope changed.
+
+The explorer runs JavaScript in the file without fetching assets or contacting GitHub. For printing, redaction or browsers with scripts turned off, use `report`.
+
 ## Summarize visible tiers in Markdown
 
 ```sh
@@ -189,6 +206,8 @@ See the [contribution guide](CONTRIBUTING.md) for safe example data, compatibili
 Run `python -m unittest discover -v`. The tests use synthetic pages and require no network access. When reporting a parsing issue, share a minimal example with personal and private repository information removed.
 
 To build from source, run `python build.py`. The archive and its SHA-256 checksum go to `dist/`. Each build uses a fixed list of runtime files and stable ZIP metadata. The test suite builds the application twice, compares the bytes and exercises the archive from an isolated directory.
+
+The optional browser test uses Playwright with Chromium. Run `python tools/check_explorer.py` or pass `chrome` to use an installed Chrome channel. The browser runs offline against a fictional archive. This test is separate from the standard library suite.
 
 For usage questions, use [Q&A](https://github.com/RChefo/achievement-ledger/discussions/categories/q-a). Please keep snapshots, profile HTML and account details private.
 

@@ -33,6 +33,12 @@ def verify():
         portable = (Path(tmp) / "portable.html").read_bytes()
         if installed != portable or b"@media print" not in installed:
             raise SystemExit("The reports differ or lack their packaged stylesheet")
+        run(executable, "explore", "--example", "example.html")
+        run(sys.executable, "-I", str(archive), "explore", "--example", "demo.html")
+        explorer = (Path(tmp) / "example.html").read_bytes()
+        if (explorer != (Path(tmp) / "demo.html").read_bytes() or b"function graph" not in explorer
+                or b"@media (forced-colors:active)" not in explorer):
+            raise SystemExit("The explorers differ or lack packaged resources")
         print(f"{expected} produced identical reports from both distributions")
 
 
