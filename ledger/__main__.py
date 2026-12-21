@@ -9,6 +9,7 @@ from .activity import UNITS, describe, progress
 from .history import changes, load_snapshot, save_snapshot
 from .profile import scan
 from .report import export
+from .table import write_table
 from .timeline import collection, record, text_timeline, timeline
 
 
@@ -57,8 +58,16 @@ def main():
     history = commands.add_parser("timeline", help="Show chronological changes in a snapshot folder")
     history.add_argument("folder", type=Path)
     history.add_argument("--json", action="store_true")
+    table = commands.add_parser("csv", help="Export one snapshot or a timeline for spreadsheets")
+    table.add_argument("source", type=Path)
+    table.add_argument("out", type=Path)
     args = parser.parse_args()
     try:
+        if args.command == "csv":
+            records = collection(args.source) if args.source.is_dir() else [load_snapshot(args.source)]
+            write_table(records, args.out)
+            print(f"Created {args.out}")
+            return
         if args.command == "timeline":
             result = timeline(collection(args.folder))
             print(json.dumps(result, indent=2) if args.json else "\n".join(text_timeline(result)))
