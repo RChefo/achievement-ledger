@@ -2,7 +2,7 @@
 from html import escape
 from importlib.resources import files
 
-from .activity import TARGETS, estimate
+from .activity import TARGETS, estimate, milestone_message
 from .history import changes, instant, validate
 from .timeline import timeline
 
@@ -18,16 +18,7 @@ def section(data, slug):
     count = row["count"]
     unit = row["unit"]
     amount = f"{count:,} {unit}" if count is not None else f"No count for {unit}"
-    if not row["next"]:
-        next_step = "Highest known tier displayed"
-    elif count is None:
-        next_step = f"Next tier · {row['next']}"
-    elif not row["gap"]:
-        next_step = "Activity reached the target. Check the profile."
-    elif row["next"] == "Gold":
-        next_step = f"{row['gap']:,} to Gold"
-    else:
-        next_step = f"{row['gap']:,} to {row['next']} · {row['gold_gap']:,} to Gold"
+    next_step = milestone_message(row)
     steps = []
     for tier, target in row["targets"].items():
         current = ' class="current" aria-current="step"' if tier == row["tier"] else ""
