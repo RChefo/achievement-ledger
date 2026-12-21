@@ -7,6 +7,7 @@ import unittest
 from zipfile import ZipFile
 
 from build import build, SOURCES
+from ledger import __version__
 from tests.test_profile import PAGE
 
 
@@ -33,6 +34,7 @@ class PortableTests(unittest.TestCase):
                 self.assertEqual(proc.returncode, 0, proc.stderr)
                 return proc.stdout
 
+            self.assertIn(__version__, run("--version"))
             (folder / "profile.html").write_text(PAGE, encoding="utf-8")
             self.assertIn("Bronze", run("scan", "Demo", "--from-html", "profile.html",
                                         "--save", "snapshot.json"))

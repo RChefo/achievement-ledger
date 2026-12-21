@@ -23,6 +23,15 @@ The default scan makes one public request to the [Achievements tab](https://gith
 python -m ledger scan octocat --from-html profile.html
 ```
 
+### Install from a checkout
+
+To keep a named command in a virtual environment, activate that environment and run `python -m pip install .` from the repository root. This installs the console command and the report stylesheet. Building the package needs setuptools. The installed CLI uses the standard library at runtime.
+
+```sh
+achievement-ledger --version
+achievement-ledger guide
+```
+
 ## Check when a badge first appeared
 
 `python -m ledger award octocat pull-shark` checks the public cards and requests the detail view of that one visible badge. The timestamp refers to the initial award, even if the current tier is higher. `--json` provides the original time in UTC, current tier and the GitHub link. Event links and collaborator names are omitted.

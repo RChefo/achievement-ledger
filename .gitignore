@@ -6,3 +6,6 @@ dist/
 *.json
 *.pyz
 *.csv
+*.egg-info/
+build/
+*.whl
