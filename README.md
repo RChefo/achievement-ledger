@@ -6,6 +6,8 @@ Read the achievement cards GitHub actually displays on a profile. Keep a small l
 
 [Explore an archive offline](#explore-an-archive-in-a-browser) or [verify an award history](#check-when-a-badge-first-appeared).
 
+Download the [interactive sample archive](https://github.com/RChefo/achievement-ledger/releases/latest/download/sample-archive.html) and open it in a browser. It contains fictional readings and needs no account or Python installation.
+
 ## Quick start
 
 To explore the full workflow without signing in, follow the [offline walkthrough](examples/README.md). It includes two synthetic pages and expected results.
@@ -215,7 +217,7 @@ For usage questions, use [Q&A](https://github.com/RChefo/achievement-ledger/disc
 
 ### Distribution checks
 
-For a release, run `python release.py` from a clean checkout. This stages the wheel, portable application and a combined SHA-256 manifest in a new version directory under `dist/`. The staging command rejects unexpected archive entries, stale runtime files and an existing destination. It never creates a tag or uploads anything.
+For a release, run `python release.py` from a clean checkout. This stages the wheel, portable application, fictional sample archive and a combined SHA-256 manifest in a new version directory under `dist/`. The staging command rejects unexpected archive entries, stale runtime files and an existing destination. It also requires the portable application to reproduce the built-in sample byte for byte. It never creates a tag or uploads anything.
 
 Check an unpacked release directory with `sha256sum -c SHA256SUMS.txt` on Linux or `shasum -a 256 -c SHA256SUMS.txt` on macOS. On Windows, use `Get-FileHash -Algorithm SHA256` on each file and compare the hashes with the matching manifest entries.
 
