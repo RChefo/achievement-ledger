@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from ledger.activity import describe, estimate, totals
+from ledger.activity import describe, estimate, milestone_message, totals
 from ledger.history import changes, validate
 from tests.test_history import sample
 
@@ -12,6 +12,20 @@ def page(key, rows, cursor=None, login="demo"):
 
 
 class ActivityTests(unittest.TestCase):
+    def test_silver_has_only_one_next_target(self):
+        for slug, count in (("pull-shark", 128), ("starstruck", 512), ("galaxy-brain", 16)):
+            data = dict(sample(**{slug: "Silver"}), activity={slug: count})
+            row = estimate(data, slug)
+            message = milestone_message(row)
+            self.assertEqual(message, f"{row['gold_gap']:,} to Gold")
+            self.assertIn(message, describe(data))
+
+    def test_same_count_before_and_after_profile_update(self):
+        reading = dict(sample(**{"pull-shark": "Bronze"}), activity={"pull-shark": 128})
+        self.assertIn("Check the profile later", describe(reading))
+        reading["badges"]["pull-shark"] = "Silver"
+        self.assertEqual(describe(reading).count("896 to Gold"), 1)
+
     @patch("ledger.activity.fetch")
     def test_public_pr_scope_counts_across_pages(self, fetch):
         public = {"repository": {"isPrivate": False}}

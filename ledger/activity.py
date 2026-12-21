@@ -149,6 +149,21 @@ def progress(user, public_prs=False):
     return data
 
 
+def milestone_message(row):
+    """Explain the next step without equating a measured total with an award."""
+    if row["next"] is None:
+        return "Highest known tier displayed"
+    if row["gap"] is None:
+        return f"Next tier: {row['next']}. Eligible count unavailable."
+    if row["gap"] == 0:
+        return (f"Activity reached the {row['next']} target. Check the profile later. "
+                "Check eligibility and visibility if the tier stays unchanged.")
+    next_step = f"{row['gap']:,} to {row['next']}"
+    if row["next"] == "Gold":
+        return next_step
+    return f"{next_step} / {row['gold_gap']:,} to Gold"
+
+
 def describe(data):
     lines = ["Profile tiers are observed. Targets and gaps are estimates."]
     for slug in TARGETS:
@@ -157,13 +172,6 @@ def describe(data):
         tier = row["tier"] or "not visible"
         name = slug.replace("-", " ").title()
         lines.append(f"{name} ({tier})  |  {count} {row['unit']}")
-        if row["next"] is None:
-            lines.append("  Highest known tier displayed")
-        elif row["gap"] is None:
-            lines.append(f"  Next: {row['next']}. Eligible count unavailable.")
-        elif row["gap"] == 0:
-            lines.append("  Target reached in activity data. Check eligibility and visibility.")
-        else:
-            lines.append(f"  To {row['next']}: {row['gap']}  |  To Gold: {row['gold_gap']}")
+        lines.append("  " + milestone_message(row))
         lines.append("  " + "  /  ".join(f"{t} {n}" for t, n in row["targets"].items()))
     return "\n".join(lines)

@@ -139,6 +139,7 @@ Use `python -m ledger guide` for the full reference or `python -m ledger guide "
 
 - **Base** means GitHub displays the card without a tier multiplier. Bronze, Silver and Gold come from the tier labels on the cards.
 - A missing card may be hidden. A scan with no readable cards exits with an error so a blank or redesigned page cannot silently replace your record.
+- Profile cards and API counts can update at different times. If a count reaches a milestone first, wait for the visible card to change before recording an award.
 - A local scan records the time the file was read. The saved page may be older. Keep saved HTML private.
 - The page layout can change. [GitHub explains how achievement visibility and eligibility work](https://docs.github.com/en/account-and-profile/reference/profile-reference#earning-achievements).
 
