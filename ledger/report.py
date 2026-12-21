@@ -2,7 +2,7 @@
 from html import escape
 from importlib.resources import files
 
-from .activity import TARGETS, UNITS, estimate
+from .activity import TARGETS, estimate
 from .history import changes, instant, validate
 from .timeline import timeline
 
@@ -47,7 +47,8 @@ def trend(records):
     items = []
     for key in delta["comparable"]:
         start, end = first["activity"][key], last["activity"][key]
-        items.append(f"<li>{UNITS[key]}<span>{start:,} → {end:,} ({end-start:+,})</span></li>")
+        unit = estimate(last, key)["unit"]
+        items.append(f"<li>{unit}<span>{start:,} → {end:,} ({end-start:+,})</span></li>")
     activity = '<ul role="list">' + "".join(items) + "</ul>" if items else ""
     events = []
     for entry in result["entries"][1:]:

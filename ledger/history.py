@@ -43,6 +43,8 @@ def validate(data):
         if not isinstance(slug, str) or not SLUG.fullmatch(slug) or tier not in TIERS:
             raise ValueError("Snapshot contains invalid cards")
     activity = data.get("activity", {})
+    if data.get("pr_scope", "all") not in ("public", "all"):
+        raise ValueError("Invalid pull request scope")
     if not isinstance(activity, dict) or any(
         key not in ("pull-shark", "starstruck", "galaxy-brain")
         or type(value) is not int or value < 0
@@ -103,10 +105,13 @@ def changes(before, after):
     past = before.get("activity", {})
     current = after.get("activity", {})
     movements = []
-    for slug in sorted(past.keys() & current.keys()):
+    common = past.keys() & current.keys()
+    if before.get("pr_scope", "all") != after.get("pr_scope", "all"):
+        common.discard("pull-shark")
+    for slug in sorted(common):
         delta = current[slug] - past[slug]
         if delta:
             movements.append({"badge": slug, "before": past[slug],
                               "after": current[slug], "delta": delta})
     return {"badges": events, "activity": movements,
-            "comparable": sorted(past.keys() & current.keys())}
+            "comparable": sorted(common)}

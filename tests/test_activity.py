@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from ledger.activity import describe, estimate, totals
-from ledger.history import validate
+from ledger.history import changes, validate
 from tests.test_history import sample
 
 
@@ -12,6 +12,28 @@ def page(key, rows, cursor=None, login="demo"):
 
 
 class ActivityTests(unittest.TestCase):
+    @patch("ledger.activity.fetch")
+    def test_public_pr_scope_counts_across_pages(self, fetch):
+        public = {"repository": {"isPrivate": False}}
+        private = {"repository": {"isPrivate": True}}
+        fetch.side_effect = [
+            page("repositories", []),
+            page("pullRequests", [public, private], "after"),
+            page("pullRequests", [private, public]),
+            page("repositoryDiscussionComments", []),
+        ]
+        counts = totals("demo", public_prs=True)
+        self.assertEqual(counts["pull-shark"], 2)
+        self.assertEqual(fetch.call_count, 4)
+
+    def test_mixed_scopes_do_not_create_false_drops(self):
+        base = dict(sample(a="Gold"), activity={"pull-shark": 42, "starstruck": 10})
+        public = dict(base, pr_scope="public", activity={"pull-shark": 4, "starstruck": 12})
+        self.assertEqual(changes(base, public)["comparable"], ["starstruck"])
+        self.assertIn("public repositories", describe(public))
+        with self.assertRaises(ValueError):
+            validate(dict(base, pr_scope="unknown"))
+
     @patch("ledger.activity.fetch")
     def test_pages_count_only_public_answers_and_one_project(self, fetch):
         def answer(repo, private=False):

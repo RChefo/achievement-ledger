@@ -88,6 +88,8 @@ Only `progress` uses `gh`. It checks the authenticated account and reads aggrega
 
 The [tier estimates](https://github.com/Schweinepriester/github-profile-achievements#tiers) are community observations. Eligibility can differ from visible activity. The tool never infers that a tier was awarded from a count. It reads the profile for that.
 
+Use `progress octocat --public-prs` to count only merged PRs in repositories currently public. This adds a paginated lookup of repository visibility. A change of scope can make a large difference. Comparisons skip the PR delta if the scopes differ, and historical snapshots without a scope keep the default count. This filter cannot determine which contributions GitHub credits.
+
 If `progress` fails, run `gh auth status --hostname github.com` to confirm the active account. The command stops on partial responses or malformed counts. It never treats an unavailable page of results as zero activity. The offline commands remain usable without GitHub CLI.
 
 ## Export a spreadsheet table
