@@ -11,6 +11,7 @@ from .award import inspect_award
 from .doctor import diagnose, healthy
 from .guide import entries, guide_text
 from .history import changes, load_snapshot, save_snapshot
+from .markdown import summary
 from .profile import scan
 from .report import export
 from .table import write_table
@@ -116,10 +117,26 @@ def doctor_command(args):
         raise SystemExit(1)
 
 
+def markdown_command(args):
+    text = summary(load_snapshot(args.snapshot), linked=args.link_profile)
+    if args.out is None:
+        print(text, end="")
+        return
+    if args.out.suffix.lower() != ".md":
+        raise ValueError("Choose a .md output file")
+    with args.out.open("x", encoding="utf-8", newline="\n") as stream:
+        stream.write(text)
+
+
 def make_parser():
     parser = argparse.ArgumentParser(description="Inspect visible GitHub achievement cards.")
     parser.add_argument("--version", action="version", version=f"Achievement Ledger {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
+    markdown = commands.add_parser("markdown", help="Export just the observed cards as a Markdown table")
+    markdown.set_defaults(handler=markdown_command)
+    markdown.add_argument("snapshot", type=Path)
+    markdown.add_argument("--out", type=Path, help="Write a new .md file instead of stdout")
+    markdown.add_argument("--link-profile", action="store_true", help="Include public profile links")
     doctor = commands.add_parser("doctor", help="Check the installation without revealing account details")
     doctor.set_defaults(handler=doctor_command)
     doctor.add_argument("--github", metavar="USER", help="Also test public cards and gh account match")

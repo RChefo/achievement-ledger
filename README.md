@@ -122,6 +122,15 @@ python -m ledger report progress.json summary.html --redact
 
 Redaction omits those fields from the file itself. The combination of badges can still identify someone, and a saved signed-in page can include hidden cards. Check the list before sharing.
 
+## Summarize visible tiers in Markdown
+
+```sh
+python -m ledger markdown progress.json
+python -m ledger markdown progress.json --link-profile --out summary.md
+```
+
+The first form prints a compact table with no username, timestamp or contribution totals. The second creates a new file and links each card to its public detail page. Only a public snapshot can be linked. Both forms are offline and publish nothing. Check whether you want to share the badge combination.
+
 ## Look up a badge offline
 
 Use `python -m ledger guide` for the full reference or `python -m ledger guide "Pull Shark"` for a single entry. The optional `--json` flag includes a source URL per badge. Historical and unconfirmed badges stay separate from ordinary milestones. The [community guide](https://github.com/4xmen/Get-Github-Achievements) is a useful introduction. Check the linked evidence for current availability.
