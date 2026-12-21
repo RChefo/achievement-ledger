@@ -13,6 +13,7 @@ from .guide import entries, guide_text
 from .history import changes, load_snapshot, save_snapshot
 from .markdown import summary
 from .profile import scan
+from .project import inspect_project, project_text
 from .report import export
 from .table import write_table
 from .timeline import collection, record, text_timeline, timeline
@@ -52,6 +53,11 @@ def progress_command(args):
     snapshot = progress(args.user, public_prs=args.public_prs)
     persist(args, snapshot)
     print(json.dumps(snapshot, indent=2) if args.json else describe(snapshot))
+
+
+def project_command(args):
+    data = inspect_project(args.name)
+    print(json.dumps(data, indent=2) if args.json else "\n".join(project_text(data)))
 
 
 def diff_command(args):
@@ -165,6 +171,10 @@ def make_parser():
                           help="Count only merged PRs in currently public repositories")
     activity.add_argument("--json", action="store_true", help="Print the snapshot with counts")
     destinations(activity)
+    project = commands.add_parser("project", help="Check one public project owned by the gh account")
+    project.set_defaults(handler=project_command)
+    project.add_argument("name", help="Repository name without owner")
+    project.add_argument("--json", action="store_true")
     report = commands.add_parser("report", help="Render a snapshot or a folder of readings as HTML")
     report.set_defaults(handler=report_command)
     report.add_argument("snapshot", type=Path)

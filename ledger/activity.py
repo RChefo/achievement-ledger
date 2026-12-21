@@ -55,14 +55,16 @@ query($cursor: String) {
 """ % PAGE
 
 
-def fetch(query, cursor=None):
+def fetch(query, cursor=None, *, repo=None):
     args = ["gh", "api", "--hostname", "github.com", "graphql", "-f", "query=" + query]
     if cursor:
         args += ["-f", "cursor=" + cursor]
+    if repo is not None:
+        args += ["-f", "repo=" + repo]
     try:
         result = subprocess.run(args, timeout=40, capture_output=True, check=True)
     except FileNotFoundError as exc:
-        raise ValueError("Install GitHub CLI to use progress. Public scans work without gh.") from exc
+        raise ValueError("Install GitHub CLI for progress and project. Public scans work without gh.") from exc
     except subprocess.TimeoutExpired as exc:
         raise ValueError("GitHub CLI timed out. Try again later.") from exc
     except (subprocess.SubprocessError, OSError) as exc:

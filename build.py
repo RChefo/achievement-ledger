@@ -10,6 +10,7 @@ SOURCES = (
     "ledger/activity.py",
     "ledger/history.py",
     "ledger/profile.py",
+    "ledger/project.py",
     "ledger/report.py",
     "ledger/report.css",
     "ledger/timeline.py",

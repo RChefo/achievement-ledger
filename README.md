@@ -98,6 +98,21 @@ Use `progress octocat --public-prs` to count only merged PRs in repositories cur
 
 If `progress` fails, run `gh auth status --hostname github.com` to confirm the active account. The command stops on partial responses or malformed counts. It never treats an unavailable page of results as zero activity. The offline commands remain usable without GitHub CLI.
 
+## Check one project for questions and collaboration
+
+With GitHub CLI signed in, give the name of one public repository you own. Use just its name without the owner.
+
+```sh
+python -m ledger project my-project
+python -m ledger project my-project --json
+```
+
+This read-only check lists open, unlocked, unanswered discussions started by others in categories that accept answers. It also counts stars, open issues and PRs, merged PRs you opened, and merged PRs with at least one commit that links both you and someone else. Separate commits by different people do not establish joint authorship.
+
+Ledger pages through merged PRs and eligible discussion lists. To limit API cost it examines up to 20 commits per PR and 10 authors per commit. If it cannot confirm joint work and encounters an unlinked author or a truncated list, it counts the PR as inconclusive. Large repositories may need many requests. The command omits titles, bodies and contributor names.
+
+These are project observations. GitHub decides which events qualify for achievements. Project JSON is separate from profile snapshots.
+
 ## Export a spreadsheet table
 
 ```sh
