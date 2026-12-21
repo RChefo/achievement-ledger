@@ -43,6 +43,15 @@ python -m ledger diff earlier.json later.json --activity
 
 ### Review a collection
 
+Use `--archive` instead of `--save` to let Ledger name the file and separate accounts. It creates a per-user folder and refuses a second reading at the same timestamp or an older reading. Each run takes one snapshot. No background process is started.
+
+```sh
+python -m ledger scan octocat --archive records
+python -m ledger timeline records/user-octocat
+```
+
+`progress` also supports `--archive`. Keep the archive outside shared folders and version control.
+
 Keep one account's snapshots together in a dedicated folder. Run `python -m ledger timeline snapshots` for the baseline and each subsequent change. Use `--json` for structured output. Dates are normalized to UTC. Offline scans use the time the HTML was read.
 
 The timeline checks every top-level JSON file. It ignores identical copies and stops if the folder contains mixed profiles, invalid records or conflicting readings at the same time.

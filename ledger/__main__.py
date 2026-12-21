@@ -2,13 +2,28 @@
 import argparse
 from http.client import HTTPException
 import json
+import sys
 from pathlib import Path
 
 from .activity import UNITS, describe, progress
 from .history import changes, load_snapshot, save_snapshot
 from .profile import scan
 from .report import export
-from .timeline import collection, text_timeline, timeline
+from .timeline import collection, record, text_timeline, timeline
+
+
+def destinations(command):
+    output = command.add_mutually_exclusive_group()
+    output.add_argument("--save", type=Path, help="Write a new UTF-8 snapshot without overwriting")
+    output.add_argument("--archive", type=Path, help="Keep dated snapshots in an account folder")
+
+
+def persist(args, snapshot):
+    if args.save:
+        save_snapshot(args.save, snapshot)
+    if args.archive:
+        path = record(args.archive, snapshot)
+        print(f"Saved {path}", file=sys.stderr)
 
 
 def display(snapshot):
@@ -25,7 +40,7 @@ def main():
     check.add_argument("user")
     check.add_argument("--from-html", type=Path, help="Use a local Achievements tab instead")
     check.add_argument("--json", action="store_true", help="Print a machine-readable snapshot")
-    check.add_argument("--save", type=Path, help="Write a new UTF-8 snapshot without overwriting")
+    destinations(check)
     diff = commands.add_parser("diff", help="Compare two snapshots offline")
     diff.add_argument("before", type=Path)
     diff.add_argument("after", type=Path)
@@ -33,7 +48,7 @@ def main():
     diff.add_argument("--activity", action="store_true", help="Also compare measured totals")
     activity = commands.add_parser("progress", help="Estimate milestones for the signed-in gh account")
     activity.add_argument("user")
-    activity.add_argument("--save", type=Path, help="Save a new snapshot with aggregate counts")
+    destinations(activity)
     report = commands.add_parser("report", help="Render a saved snapshot as a local HTML file")
     report.add_argument("snapshot", type=Path)
     report.add_argument("out", type=Path)
@@ -54,8 +69,7 @@ def main():
             return
         if args.command == "progress":
             snapshot = progress(args.user)
-            if args.save:
-                save_snapshot(args.save, snapshot)
+            persist(args, snapshot)
             print(describe(snapshot))
             return
         if args.command == "diff":
@@ -80,8 +94,7 @@ def main():
                           f"({row['delta']:+d})")
             return
         result = scan(args.user, args.from_html)
-        if args.save:
-            save_snapshot(args.save, result)
+        persist(args, result)
         if args.json:
             print(json.dumps(result, indent=2))
         else:
