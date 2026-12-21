@@ -15,6 +15,8 @@ def instant(value):
     ):
         raise ValueError("Expected an ISO timestamp with a time zone")
     try:
+        # Python 3.10 accepts only three or six digits after the decimal point.
+        value = re.sub(r"\.[0-9]+", lambda m: m[0].ljust(7, "0"), value)
         return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
     except (ValueError, OverflowError) as exc:
         raise ValueError("Invalid snapshot date") from exc
@@ -60,7 +62,7 @@ def load_snapshot(path):
     if len(raw) > LIMIT:
         raise ValueError("Snapshot is too large")
     try:
-        return validate(json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_keys))
+        return validate(json.loads(raw, object_pairs_hook=unique_keys))
     except RecursionError as error:
         raise ValueError("Snapshot is nested too deeply") from error
 
