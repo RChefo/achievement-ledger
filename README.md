@@ -4,6 +4,8 @@ Read the achievement cards GitHub actually displays on a profile. Keep a small l
 
 ## Quick start
 
+To explore the full workflow without signing in, follow the [offline walkthrough](examples/README.md). It includes two synthetic pages and expected results.
+
 Download [achievement-ledger.pyz](https://github.com/RChefo/achievement-ledger/releases/latest/download/achievement-ledger.pyz) and use Python 3.10 or newer. No installation is required. Replace `octocat` with your username.
 
 ```sh
