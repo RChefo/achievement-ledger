@@ -54,6 +54,8 @@ Only `progress` uses `gh`. It checks the authenticated account and reads aggrega
 
 The [tier estimates](https://github.com/Schweinepriester/github-profile-achievements#tiers) are community observations. Eligibility can differ from visible activity. The tool never infers that a tier was awarded from a count. It reads the profile for that.
 
+If `progress` fails, run `gh auth status --hostname github.com` to confirm the active account. The command stops on partial responses or malformed counts. It never treats an unavailable page of results as zero activity. The offline commands remain usable without GitHub CLI.
+
 ## View or print a report
 
 ```sh

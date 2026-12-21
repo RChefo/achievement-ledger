@@ -50,9 +50,25 @@ def fetch(query, cursor=None):
         args += ["-f", "cursor=" + cursor]
     try:
         result = subprocess.run(args, timeout=40, capture_output=True, check=True)
-        return json.loads(result.stdout)["data"]["viewer"]
-    except (subprocess.SubprocessError, OSError, ValueError, TypeError, KeyError) as exc:
+    except FileNotFoundError as exc:
+        raise ValueError("Install GitHub CLI to use progress. Public scans work without gh.") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise ValueError("GitHub CLI timed out. Try again later.") from exc
+    except (subprocess.SubprocessError, OSError) as exc:
         raise ValueError("GitHub query failed. Check gh auth status and connectivity.") from exc
+    try:
+        response = json.loads(result.stdout)
+        if not isinstance(response, dict) or response.get("errors"):
+            raise ValueError("Incomplete response")
+        return response["data"]["viewer"]
+    except (ValueError, TypeError, KeyError) as exc:
+        raise ValueError("Incomplete GitHub response. No estimates saved.") from exc
+
+
+def checked(value, kind):
+    if type(value) is not kind or (kind is int and value < 0):
+        raise ValueError("Invalid GitHub activity data. No estimates saved.")
+    return value
 
 
 def pages(query, field, user):
@@ -60,13 +76,13 @@ def pages(query, field, user):
     seen = set()
     while True:
         viewer = fetch(query, cursor)
-        if viewer["login"].lower() != user.lower():
+        if checked(viewer["login"], str).lower() != user.lower():
             raise ValueError("Use the same username as the active GitHub CLI account")
         section = viewer[field]
-        yield viewer, section["nodes"]
-        if not section["pageInfo"]["hasNextPage"]:
+        yield viewer, checked(section["nodes"], list)
+        if not checked(section["pageInfo"]["hasNextPage"], bool):
             return
-        cursor = section["pageInfo"]["endCursor"]
+        cursor = checked(section["pageInfo"]["endCursor"], str)
         if not cursor or cursor in seen:
             raise ValueError("Incomplete GitHub results. Retry later.")
         seen.add(cursor)
@@ -76,14 +92,15 @@ def totals(user):
     stars = accepted = 0
     try:
         for viewer, projects in pages(PROJECTS, "repositories", user):
-            merged = viewer["pullRequests"]["totalCount"]
-            stars = max([stars] + [row["stargazerCount"] for row in projects])
+            merged = checked(viewer["pullRequests"]["totalCount"], int)
+            stars = max([stars] + [checked(row["stargazerCount"], int) for row in projects])
         for _, comments in pages(ANSWERS, "repositoryDiscussionComments", user):
             for comment in comments:
-                if not comment["isAnswer"]:
+                if not checked(comment["isAnswer"], bool):
                     continue
                 repo = comment["discussion"]["repository"]
-                if not repo["isPrivate"] and repo["nameWithOwner"].lower() != "community/community":
+                if (not checked(repo["isPrivate"], bool)
+                        and checked(repo["nameWithOwner"], str).lower() != "community/community"):
                     accepted += 1
     except (KeyError, TypeError) as exc:
         raise ValueError("Incomplete GitHub results. Retry later.") from exc
