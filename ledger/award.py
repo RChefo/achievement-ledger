@@ -78,11 +78,14 @@ ORDINALS = {
 def verified_history(slug, tier, document):
     parser = parse(slug, document)
     expected = TIERS.index(tier) + 1
+    historical = slug in ("arctic-code-vault-contributor", "mars-2020-contributor")
+    # Historical timelines list repositories and a summary for one award.
+    valid_rows = (expected == 1 and bool(parser.rows)) if historical else len(parser.rows) == expected
     if (parser.tier_counts != [str(expected)] or parser.row_depth
-            or len(parser.rows) != expected):
+            or not valid_rows):
         raise ValueError(f"Card and history disagree for {slug}. Check the profile again later.")
     milestones = []
-    for label, parts in zip(TIERS, parser.rows):
+    for label, parts in zip(TIERS[:expected], parser.rows):
         # Only expose a number when GitHub explicitly describes a numbered milestone.
         detail = " ".join("".join(parts).split())
         if not detail:

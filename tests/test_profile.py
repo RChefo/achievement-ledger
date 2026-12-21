@@ -16,7 +16,22 @@ PAGE = """
 
 
 class ProfileTests(unittest.TestCase):
+    def test_display_name_is_optional_and_never_substitutes_for_login(self):
+        for display in ("The Example", "Nadia (she/her)", "山田 &amp; Zoë"):
+            page = PAGE.replace("Demo /", f"Demo ({display}) /")
+            self.assertEqual(parse_page("demo", page), parse_page("Demo", PAGE))
+        for prefix in ("Different (Demo)", "Demo-2 (Demo)", "Demo alternative", "Demo ()"):
+            with self.assertRaises(ValueError):
+                parse_page("demo", PAGE.replace("Demo /", prefix + " /"))
+        with self.assertRaises(ValueError):
+            parse_page("demo", PAGE + "<title></title>")
+
     def test_ignores_sidebar_and_reads_tiers(self):
+        social_link = '<svg role="img"><title id="social">Network</title></svg>'
+        self.assertEqual(parse_page("Demo", PAGE + social_link), parse_page("Demo", PAGE))
+        with self.assertRaises(ValueError):
+            parse_page("Demo", "<svg><title>Demo / Achievements</title></svg>"
+                       '<details data-achievement-slug="quickdraw"></details>')
         self.assertEqual(parse_page("demo", PAGE), {"quickdraw": "Base", "pull-shark": "Bronze"})
         for tier, multiplier in (("silver", "×3"), ("gold", "x4")):
             page = PAGE.replace("bronze", tier).replace("x2", multiplier)

@@ -28,11 +28,16 @@ class Cards(HTMLParser):
         self.image = None
         self.in_title = False
         self.title = ""
+        self.title_count = 0
+        self.svg_depth = 0
 
     def handle_starttag(self, tag, attrs):
         attributes = dict(attrs)
-        if tag == "title":
+        if tag == "svg":
+            self.svg_depth += 1
+        if tag == "title" and not self.svg_depth:
             self.in_title = True
+            self.title_count += 1
         if tag == "details" and "data-achievement-slug" in attributes:
             slug = attributes["data-achievement-slug"]
             if not SLUG.fullmatch(slug or "") or self.card or slug in self.badges:
@@ -62,7 +67,9 @@ class Cards(HTMLParser):
             self.title += data
 
     def handle_endtag(self, tag):
-        if tag == "title":
+        if tag == "svg" and self.svg_depth:
+            self.svg_depth -= 1
+        if tag == "title" and not self.svg_depth:
             self.in_title = False
         if tag == "span" and self.label is not None:
             expected = TIERS.index(self.tier) + 1
@@ -81,8 +88,9 @@ def parse_page(user, html):
     parser.feed(html)
     parser.close()
     title = " ".join(parser.title.split()).lower()
-    expected = login(user).lower() + " / achievements"
-    if title not in (expected, expected + " · github"):
+    # GitHub optionally puts the profile display name in parentheses after the login.
+    expected = re.escape(login(user).lower()) + r"(?: \(.+\))? / achievements(?: · github)?"
+    if parser.title_count != 1 or parser.in_title or not re.fullmatch(expected, title):
         raise ValueError("Expected this user's GitHub Achievements tab")
     if parser.card or not parser.badges:
         raise ValueError("No complete set of visible cards. Check visibility or page format.")

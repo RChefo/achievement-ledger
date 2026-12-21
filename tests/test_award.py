@@ -39,6 +39,17 @@ class AwardTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verified_history("pull-shark", "Bronze", document)
 
+    def test_historical_repositories_do_not_create_extra_tiers(self):
+        for title in ("Arctic Code Vault Contributor", "Mars 2020 Contributor"):
+            slug = title.lower().replace(" ", "-")
+            doc = self.history("example/one", "example/two", "summary", title=title)
+            doc = doc.replace('tier-count="3"', 'tier-count="1"')
+            result = verified_history(slug, "Base", doc)
+            self.assertEqual(result["milestones"], [{"tier": "Base", "count": None}])
+            self.assertNotIn("example", str(result))
+            with self.assertRaises(ValueError):
+                verified_history(slug, "Silver", doc.replace('tier-count="1"', 'tier-count="3"'))
+
     @patch("ledger.award.detail_page")
     @patch("ledger.award.scan")
     def test_verify_reads_the_profile_once_and_all_visible_details(self, scan, read):
