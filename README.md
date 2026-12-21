@@ -115,6 +115,10 @@ Use `python -m ledger guide` for the full reference or `python -m ledger guide "
 
 The reader does not edit repositories, generate activity or request credentials. The Python code uses only the standard library.
 
+## Command output
+
+Use `--json` with `scan`, `progress`, `diff`, `timeline` or `guide` for machine-readable output. Both `progress --json` and `scan --json` emit a single reusable snapshot. Archive paths and errors go to standard error. The exit status is 0 on success, 1 for data or connection errors and 2 for invalid command arguments.
+
 ## Development
 
 Run `python -m unittest discover -v`. The tests use synthetic pages and require no network access. When reporting a parsing issue, share a minimal example with personal and private repository information removed.

@@ -35,87 +35,109 @@ def display(snapshot):
         print(f"{name:28} {tier}")
 
 
-def main():
+def scan_command(args):
+    result = scan(args.user, args.from_html)
+    persist(args, result)
+    if args.json:
+        print(json.dumps(result, indent=2))
+    else:
+        display(result)
+
+
+def progress_command(args):
+    snapshot = progress(args.user)
+    persist(args, snapshot)
+    print(json.dumps(snapshot, indent=2) if args.json else describe(snapshot))
+
+
+def diff_command(args):
+    result = changes(load_snapshot(args.before), load_snapshot(args.after))
+    events = result["badges"]
+    if args.json:
+        print(json.dumps(result if args.activity else events, indent=2))
+        return
+    if not events:
+        print("No visible achievement changes.")
+    for event in events:
+        print(f"{event['badge']}: {event['change']} "
+              f"({event['before'] or '-'} -> {event['after'] or '-'})")
+    if args.activity:
+        if not result["comparable"]:
+            print("No shared activity measurements.")
+        elif not result["activity"]:
+            print("No changes in shared activity measurements.")
+        for row in result["activity"]:
+            print(f"{UNITS[row['badge']]}: {row['before']} -> {row['after']} "
+                  f"({row['delta']:+d})")
+
+
+def guide_command(args):
+    records = list(entries(args.badge))
+    print(json.dumps(records, indent=2) if args.json else "\n".join(guide_text(records)))
+
+
+def csv_command(args):
+    records = collection(args.source) if args.source.is_dir() else [load_snapshot(args.source)]
+    write_table(records, args.out)
+    print(f"Created {args.out}")
+
+
+def timeline_command(args):
+    result = timeline(collection(args.folder))
+    print(json.dumps(result, indent=2) if args.json else "\n".join(text_timeline(result)))
+
+
+def report_command(args):
+    export(load_snapshot(args.snapshot), args.out, redact=args.redact)
+    print(f"Created {args.out}")
+
+
+def make_parser():
     parser = argparse.ArgumentParser(description="Inspect visible GitHub achievement cards.")
     commands = parser.add_subparsers(dest="command", required=True)
     check = commands.add_parser("scan", help="Read a profile or a saved GitHub page")
+    check.set_defaults(handler=scan_command)
     check.add_argument("user")
     check.add_argument("--from-html", type=Path, help="Use a local Achievements tab instead")
     check.add_argument("--json", action="store_true", help="Print a machine-readable snapshot")
     destinations(check)
     diff = commands.add_parser("diff", help="Compare two snapshots offline")
+    diff.set_defaults(handler=diff_command)
     diff.add_argument("before", type=Path)
     diff.add_argument("after", type=Path)
     diff.add_argument("--json", action="store_true", help="Print changes as JSON")
     diff.add_argument("--activity", action="store_true", help="Also compare measured totals")
     activity = commands.add_parser("progress", help="Estimate milestones for the signed-in gh account")
+    activity.set_defaults(handler=progress_command)
     activity.add_argument("user")
+    activity.add_argument("--json", action="store_true", help="Print the snapshot with counts")
     destinations(activity)
     report = commands.add_parser("report", help="Render a saved snapshot as a local HTML file")
+    report.set_defaults(handler=report_command)
     report.add_argument("snapshot", type=Path)
     report.add_argument("out", type=Path)
     report.add_argument("--redact", action="store_true",
                         help="Omit the account, timestamp, source and activity from the HTML")
     history = commands.add_parser("timeline", help="Show chronological changes in a snapshot folder")
+    history.set_defaults(handler=timeline_command)
     history.add_argument("folder", type=Path)
     history.add_argument("--json", action="store_true")
     table = commands.add_parser("csv", help="Export one snapshot or a timeline for spreadsheets")
+    table.set_defaults(handler=csv_command)
     table.add_argument("source", type=Path)
     table.add_argument("out", type=Path)
     guide = commands.add_parser("guide", help="Look up evidence and estimated badge milestones offline")
+    guide.set_defaults(handler=guide_command)
     guide.add_argument("badge", nargs="?")
     guide.add_argument("--json", action="store_true")
-    args = parser.parse_args()
+    return parser
+
+
+def main(argv=None):
+    parser = make_parser()
+    args = parser.parse_args(argv)
     try:
-        if args.command == "guide":
-            records = list(entries(args.badge))
-            print(json.dumps(records, indent=2) if args.json else "\n".join(guide_text(records)))
-            return
-        if args.command == "csv":
-            records = collection(args.source) if args.source.is_dir() else [load_snapshot(args.source)]
-            write_table(records, args.out)
-            print(f"Created {args.out}")
-            return
-        if args.command == "timeline":
-            result = timeline(collection(args.folder))
-            print(json.dumps(result, indent=2) if args.json else "\n".join(text_timeline(result)))
-            return
-        if args.command == "report":
-            export(load_snapshot(args.snapshot), args.out, redact=args.redact)
-            print(f"Created {args.out}")
-            return
-        if args.command == "progress":
-            snapshot = progress(args.user)
-            persist(args, snapshot)
-            print(describe(snapshot))
-            return
-        if args.command == "diff":
-            result = changes(load_snapshot(args.before), load_snapshot(args.after))
-            events = result["badges"]
-            if args.json:
-                print(json.dumps(result if args.activity else events, indent=2))
-                return
-            if not events:
-                print("No visible achievement changes.")
-            else:
-                for event in events:
-                    print(f"{event['badge']}: {event['change']} "
-                          f"({event['before'] or '-'} -> {event['after'] or '-'})")
-            if args.activity:
-                if not result["comparable"]:
-                    print("No shared activity measurements.")
-                elif not result["activity"]:
-                    print("No changes in shared activity measurements.")
-                for row in result["activity"]:
-                    print(f"{UNITS[row['badge']]}: {row['before']} -> {row['after']} "
-                          f"({row['delta']:+d})")
-            return
-        result = scan(args.user, args.from_html)
-        persist(args, result)
-        if args.json:
-            print(json.dumps(result, indent=2))
-        else:
-            display(result)
+        args.handler(args)
     except (ValueError, OSError, HTTPException) as error:
         parser.exit(1, f"ledger: {error}\n")
 
