@@ -14,6 +14,7 @@ SOURCES = (
     "ledger/report.css",
     "ledger/timeline.py",
     "ledger/table.py",
+    "ledger/guide.py",
 )
 
 
