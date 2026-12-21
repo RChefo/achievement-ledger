@@ -102,6 +102,10 @@ python -m ledger report progress.json summary.html --redact
 
 Redaction omits those fields from the file itself. The combination of badges can still identify someone, and a saved signed-in page can include hidden cards. Check the list before sharing.
 
+## Look up a badge offline
+
+Use `python -m ledger guide` for the full reference or `python -m ledger guide "Pull Shark"` for a single entry. The optional `--json` flag includes a source URL per badge. Historical and unconfirmed badges stay separate from ordinary milestones. The [community guide](https://github.com/4xmen/Get-Github-Achievements) is a useful introduction. Check the linked evidence for current availability.
+
 ## What a scan means
 
 - **Base** means GitHub displays the card without a tier multiplier. Bronze, Silver and Gold come from the tier labels on the cards.

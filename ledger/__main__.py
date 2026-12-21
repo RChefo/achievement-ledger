@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from .activity import UNITS, describe, progress
+from .guide import entries, guide_text
 from .history import changes, load_snapshot, save_snapshot
 from .profile import scan
 from .report import export
@@ -61,8 +62,15 @@ def main():
     table = commands.add_parser("csv", help="Export one snapshot or a timeline for spreadsheets")
     table.add_argument("source", type=Path)
     table.add_argument("out", type=Path)
+    guide = commands.add_parser("guide", help="Look up evidence and estimated badge milestones offline")
+    guide.add_argument("badge", nargs="?")
+    guide.add_argument("--json", action="store_true")
     args = parser.parse_args()
     try:
+        if args.command == "guide":
+            records = list(entries(args.badge))
+            print(json.dumps(records, indent=2) if args.json else "\n".join(guide_text(records)))
+            return
         if args.command == "csv":
             records = collection(args.source) if args.source.is_dir() else [load_snapshot(args.source)]
             write_table(records, args.out)
