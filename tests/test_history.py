@@ -11,6 +11,27 @@ def sample(**cards):
 
 
 class HistoryTests(unittest.TestCase):
+    def test_version_and_time_are_unambiguous(self):
+        data = sample(a="Base")
+        for version in (True, 1.0):
+            with self.assertRaises(ValueError):
+                validate(dict(data, version=version))
+        for stamp in ("0001-01-01T00:00:00+12:00", "2026-01-01X13:32:00+00:00",
+                      "2026-10-12T13:32:00+01:70"):
+            with self.assertRaises(ValueError):
+                validate(dict(data, read_at=stamp))
+        self.assertEqual(compare(data, dict(data, read_at="2026-10-12T13:32:00Z")), [])
+
+    def test_duplicate_keys_and_excess_size(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "record.json"
+            with self.assertRaisesRegex(ValueError, "too large"):
+                save_snapshot(path, sample(**{"a" * 128000: "Base"}))
+            self.assertFalse(path.exists())
+            path.write_bytes(b'{"badges":{"x":"Gold","x":"Base"}}')
+            with self.assertRaisesRegex(ValueError, "Duplicate"):
+                load_snapshot(path)
+
     def test_visibility_is_distinct_from_a_tier_change(self):
         old = sample(a="Bronze", b="Silver", c="Gold", d="Base")
         new = sample(a="Gold", b="Bronze", d="Base", e="Base")
