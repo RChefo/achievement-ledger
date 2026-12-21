@@ -95,3 +95,18 @@ def compare(before, after):
             kind = "lower tier shown"
         events.append({"badge": slug, "change": kind, "before": old, "after": new})
     return events
+
+
+def changes(before, after):
+    """Include observed totals only where both records contain a measurement."""
+    events = compare(before, after)
+    past = before.get("activity", {})
+    current = after.get("activity", {})
+    movements = []
+    for slug in sorted(past.keys() & current.keys()):
+        delta = current[slug] - past[slug]
+        if delta:
+            movements.append({"badge": slug, "before": past[slug],
+                              "after": current[slug], "delta": delta})
+    return {"badges": events, "activity": movements,
+            "comparable": sorted(past.keys() & current.keys())}

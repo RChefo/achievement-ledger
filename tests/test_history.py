@@ -2,7 +2,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from ledger.history import compare, load_snapshot, save_snapshot, validate
+from ledger.history import changes, compare, load_snapshot, save_snapshot, validate
 
 
 def sample(**cards):
@@ -11,6 +11,23 @@ def sample(**cards):
 
 
 class HistoryTests(unittest.TestCase):
+    def test_threshold_crossing_is_not_a_badge_change(self):
+        base = sample(**{"pull-shark": "Bronze"})
+        old = dict(base, activity={"pull-shark": 127, "starstruck": 3})
+        new = dict(base, activity={"pull-shark": 128, "starstruck": 1, "galaxy-brain": 4})
+        result = changes(old, new)
+        self.assertEqual(result["badges"], [])
+        self.assertEqual(result["comparable"], ["pull-shark", "starstruck"])
+        self.assertEqual([r["delta"] for r in result["activity"]], [1, -2])
+        self.assertEqual(changes(base, new)["comparable"], [])
+
+    def test_measured_zero_is_distinct_from_missing(self):
+        base = sample(a="Base")
+        observed = dict(base, activity={"starstruck": 0})
+        result = changes(observed, observed)
+        self.assertEqual(result["comparable"], ["starstruck"])
+        self.assertEqual(result["activity"], [])
+
     def test_version_and_time_are_unambiguous(self):
         data = sample(a="Base")
         for version in (True, 1.0):
