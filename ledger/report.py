@@ -2,8 +2,9 @@
 from html import escape
 from importlib.resources import files
 
-from .activity import TARGETS, estimate
-from .history import instant, validate
+from .activity import TARGETS, UNITS, estimate
+from .history import changes, instant, validate
+from .timeline import timeline
 
 
 def title(slug):
@@ -38,7 +39,32 @@ def section(data, slug):
 </article>"""
 
 
-def render(data, *, redact=False):
+def trend(records):
+    """Show net movement and intermediate card changes, including reversals."""
+    result = timeline(records)
+    first, last = records[0], records[-1]
+    delta = changes(first, last)
+    items = []
+    for key in delta["comparable"]:
+        start, end = first["activity"][key], last["activity"][key]
+        items.append(f"<li>{UNITS[key]}<span>{start:,} → {end:,} ({end-start:+,})</span></li>")
+    activity = '<ul role="list">' + "".join(items) + "</ul>" if items else ""
+    events = []
+    for entry in result["entries"][1:]:
+        for row in entry["changes"]["badges"]:
+            when = instant(entry["read_at"]).strftime("%Y-%m-%d %H:%M:%S UTC")
+            name = escape(title(row["badge"]))
+            pair = f"{row['before'] or '—'} → {row['after'] or '—'}"
+            events.append(f"<li><time>{when}</time> {name} · {row['change']} ({pair})</li>")
+    history = ('<ol>' + "".join(events) + '</ol>') if events else "<p>No visible badge changes.</p>"
+    start_date = instant(first["read_at"]).strftime("%d %b %Y")
+    return f"""<section class="trend" aria-labelledby="history">
+    <h2 id="history">Changes since {start_date}</h2>
+    <p>{len(records)} readings · Dates show when each change was observed.</p>
+    {activity}{history}</section>"""
+
+
+def render(data, *, redact=False, records=None):
     validate(data)
     user = escape(data["login"])
     date = instant(data["read_at"])
@@ -55,6 +81,7 @@ def render(data, *, redact=False):
     badges = sorted(data["badges"].items())
     items = "".join(f"<li>{escape(title(s))}<span>{t}</span></li>" for s, t in badges)
     activity = "".join(section(data, slug) for slug in TARGETS)
+    history = trend(records) if records and len(records) > 1 and not redact else ""
     css = files("ledger").joinpath("report.css").read_text(encoding="utf-8")
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -76,15 +103,16 @@ Achievement Ledger</strong>
 <span class="label">Estimated targets</span></div>{activity}
 <p class="note">Highlighted cells show the tier on the profile. The numbers are community estimates.
 GitHub keeps its exact rules private. Activity totals may include private work and may differ from eligible counts.</p></section>
+{history}
 <footer>{profile}
 <a href="https://docs.github.com/en/account-and-profile/reference/profile-reference#earning-achievements">GitHub guidance</a>
 <a href="https://github.com/Schweinepriester/github-profile-achievements#tiers">Tier estimates</a></footer>
 </main></body></html>"""
 
 
-def export(data, path, *, redact=False):
+def export(data, path, *, redact=False, records=None):
     if path.suffix.lower() != ".html":
         raise ValueError("Choose a .html output file")
-    document = render(data, redact=redact)
+    document = render(data, redact=redact, records=records)
     with path.open("x", encoding="utf-8") as stream:
         stream.write(document)

@@ -103,9 +103,12 @@ The UTF-8 CSV contains one row per reading for every tracked milestone and each 
 
 ```sh
 python -m ledger report progress.json report.html
+python -m ledger report records/user-octocat history.html
 ```
 
 Open the resulting file in a browser. The report works offline with no JavaScript or external assets. Use the browser's print dialog to save a PDF. A snapshot from `scan` shows the same milestones with unavailable counts clearly marked. The report includes the account name and any aggregate counts from the snapshot. Review it before sharing.
+
+A folder report starts with the newest snapshot, then shows net activity changes between the first and last measurements and every observed badge change in between. Redaction omits the history.
 
 For a copy without the username, profile link, scan time, input source or activity totals, use a neutral filename and request redaction.
 

@@ -7,6 +7,18 @@ from tests.test_history import sample
 
 
 class ReportTests(unittest.TestCase):
+    def test_history_keeps_intermediate_changes_and_endpoint_deltas(self):
+        first = dict(sample(a="Base"), activity={"pull-shark": 6})
+        second = dict(sample(a="Bronze"), read_at="2026-11-01T11:00:00Z")
+        last = dict(first, read_at="2026-12-01T11:00:00Z", activity={"pull-shark": 10})
+        readings = [first, second, last]
+        html = render(last, records=readings)
+        self.assertIn("upgraded (Base → Bronze)", html)
+        self.assertIn("lower tier shown (Bronze → Base)", html)
+        self.assertIn("6 → 10 (+4)", html)
+        self.assertEqual(render(last, redact=True, records=readings), render(last, redact=True))
+        self.assertNotIn("Changes since", render(first, records=[first]))
+
     def test_progress_does_not_rely_on_color_alone(self):
         doc = render(sample(**{"pull-shark": "Silver"}))
         self.assertIn("Current tier · Silver", doc)
