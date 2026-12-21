@@ -12,6 +12,30 @@ def page(key, rows, cursor=None, login="demo"):
 
 
 class ActivityTests(unittest.TestCase):
+    @patch("ledger.activity.fetch")
+    def test_independent_answers_need_both_signals(self, fetch):
+        def accepted(own, picker):
+            return {"isAnswer": True, "discussion": {
+                "repository": {"isPrivate": False, "nameWithOwner": "example/sample"},
+                "viewerDidAuthor": own, "answerChosenBy": picker}}
+        other = {"isViewer": False}
+        comments = [accepted(False, other), accepted(True, other),
+                    accepted(False, {"isViewer": True}), accepted(False, None),
+                    accepted(False, {})]
+        fetch.side_effect = [page("repositories", []),
+                             page("repositoryDiscussionComments", comments)] * 2
+        self.assertEqual(totals("demo")["galaxy-brain"], 5)
+        self.assertEqual(totals("demo", independent_answers=True)["galaxy-brain"], 1)
+
+    def test_answer_scope_changes_do_not_imply_lost_answers(self):
+        base = dict(sample(a="Base"), activity={"galaxy-brain": 4, "starstruck": 1})
+        other = dict(base, answer_scope="independent", activity={"galaxy-brain": 1, "starstruck": 1})
+        self.assertEqual(changes(base, other)["comparable"], ["starstruck"])
+        self.assertIn("accepted by others", describe(other))
+        self.assertIn("galaxy-brain", changes(other, other)["comparable"])
+        with self.assertRaisesRegex(ValueError, "answer scope"):
+            validate(dict(base, answer_scope=False))
+
     def test_silver_has_only_one_next_target(self):
         for slug, count in (("pull-shark", 128), ("starstruck", 512), ("galaxy-brain", 16)):
             data = dict(sample(**{slug: "Silver"}), activity={slug: count})
