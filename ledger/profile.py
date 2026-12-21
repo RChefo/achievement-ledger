@@ -1,0 +1,89 @@
+"""Extract only the cards from the Achievements tab, ignoring sidebar copies."""
+from datetime import datetime, timezone
+from html.parser import HTMLParser
+import re
+from urllib.request import Request, urlopen
+
+MAX_BYTES = 4_000_000
+TIERS = ("Base", "Bronze", "Silver", "Gold")
+SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+
+
+def login(value):
+    if not isinstance(value, str) or not re.fullmatch(
+        r"(?!.*--)[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?", value
+    ):
+        raise ValueError("Expected a GitHub username, e.g. octocat")
+    return value
+
+
+class Cards(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.badges = {}
+        self.card = None
+        self.tier = None
+        self.in_title = False
+        self.title = ""
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if tag == "title":
+            self.in_title = True
+        if tag == "details" and "data-achievement-slug" in attributes:
+            slug = attributes["data-achievement-slug"]
+            if not SLUG.fullmatch(slug or "") or self.card or slug in self.badges:
+                raise ValueError("Invalid or duplicate achievement card")
+            self.card = slug
+            self.tier = "Base"
+        if self.card and tag == "span":
+            classes = (attributes.get("class") or "").split()
+            if "achievement-tier-label" in classes:
+                labels = [c.split("--", 1)[1].title() for c in classes
+                          if c.startswith("achievement-tier-label--")]
+                if len(labels) != 1 or labels[0] not in TIERS[1:]:
+                    raise ValueError("Unknown achievement tier on GitHub")
+                self.tier = labels[0]
+
+    def handle_data(self, data):
+        if self.in_title:
+            self.title += data
+
+    def handle_endtag(self, tag):
+        if tag == "title":
+            self.in_title = False
+        if tag == "details" and self.card:
+            self.badges[self.card] = self.tier
+            self.card = None
+
+
+def parse_page(user, html):
+    parser = Cards()
+    parser.feed(html)
+    parser.close()
+    title = " ".join(parser.title.split()).lower()
+    if not title.startswith(login(user).lower() + " / achievements"):
+        raise ValueError("Expected this user's GitHub Achievements tab")
+    if parser.card or not parser.badges:
+        raise ValueError("No complete set of visible cards. Check visibility or page format.")
+    return dict(sorted(parser.badges.items()))
+
+
+def scan(user, saved_page=None):
+    url = f"https://github.com/{login(user)}?tab=achievements"
+    if saved_page:
+        with saved_page.open("rb") as stream:
+            data = stream.read(MAX_BYTES + 1)
+    else:
+        req = Request(url, headers={"User-Agent": "Achievement-Ledger/1", "Accept": "text/html"})
+        with urlopen(req, timeout=20) as response:
+            data = response.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise ValueError("Page exceeds the 4 MB input limit")
+    return {
+        "version": 1,
+        "login": user,
+        "read_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "source": "file" if saved_page else "public",
+        "badges": parse_page(user, data.decode("utf-8")),
+    }

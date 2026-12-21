@@ -1,0 +1,58 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from ledger.profile import login, parse_page, scan
+
+PAGE = """
+<title>Demo / Achievements · GitHub</title>
+<span class="achievement-tier-label achievement-tier-label--silver">x3</span>
+<details data-achievement-slug="quickdraw"><summary>Quickdraw</summary></details>
+<details data-achievement-slug="pull-shark">
+<span class="achievement-tier-label other achievement-tier-label--bronze">x2</span>
+</details>
+"""
+
+
+class ProfileTests(unittest.TestCase):
+    def test_ignores_sidebar_and_reads_tiers(self):
+        self.assertEqual(parse_page("demo", PAGE), {"quickdraw": "Base", "pull-shark": "Bronze"})
+        for tier in ("silver", "gold"):
+            self.assertEqual(parse_page("DEMO", PAGE.replace("bronze", tier))["pull-shark"], tier.title())
+
+    def test_rejects_unsafe_logins(self):
+        for name in ("", "x" * 40, "x--y", "a/", "a?", "-x", "x-", "x.exe", None):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                login(name)
+        self.assertEqual(login("demo-2"), "demo-2")
+
+    def test_fails_closed_on_mismatched_empty_or_partial_pages(self):
+        for page in ("", "<title>Demo / Achievements</title>", PAGE.replace("Demo", "other"),
+                     PAGE.rstrip()[:-10], PAGE + PAGE, PAGE.replace("bronze", "platinum")):
+            with self.subTest(page=page), self.assertRaises(ValueError):
+                parse_page("demo", page)
+
+    @patch("ledger.profile.urlopen", side_effect=AssertionError("offline"))
+    def test_local_page_never_needs_network(self, _):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "saved.html"
+            path.write_text(PAGE, encoding="utf-8")
+            result = scan("Demo", path)
+            self.assertEqual(result["source"], "file")
+            self.assertNotIn("html", str(result))
+
+    @patch("ledger.profile.urlopen")
+    def test_public_request_has_no_authorization(self, opened):
+        opened.return_value.__enter__.return_value.read.return_value = PAGE.encode()
+        self.assertEqual(scan("demo")["source"], "public")
+        req = opened.call_args.args[0]
+        self.assertEqual(req.full_url, "https://github.com/demo?tab=achievements")
+        self.assertFalse(req.has_header("Authorization"))
+
+    @patch("ledger.profile.MAX_BYTES", 20)
+    @patch("ledger.profile.urlopen")
+    def test_response_size_limit(self, opened):
+        opened.return_value.__enter__.return_value.read.return_value = PAGE.encode()
+        with self.assertRaisesRegex(ValueError, "limit"):
+            scan("Demo")
