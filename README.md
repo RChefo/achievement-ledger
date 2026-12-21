@@ -70,6 +70,14 @@ python -m ledger report progress.json report.html
 
 Open the resulting file in a browser. The report works offline with no JavaScript or external assets. Use the browser's print dialog to save a PDF. A snapshot from `scan` shows the same milestones with unavailable counts clearly marked. The report includes the account name and any aggregate counts from the snapshot. Review it before sharing.
 
+For a copy without the username, profile link, scan time, input source or activity totals, use a neutral filename and request redaction.
+
+```sh
+python -m ledger report progress.json summary.html --redact
+```
+
+Redaction omits those fields from the file itself. The combination of badges can still identify someone, and a saved signed-in page can include hidden cards. Check the list before sharing.
+
 ## What a scan means
 
 - **Base** means GitHub displays the card without a tier multiplier. Bronze, Silver and Gold come from the tier labels on the cards.
