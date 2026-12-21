@@ -8,6 +8,7 @@ from .activity import UNITS, describe, progress
 from .history import changes, load_snapshot, save_snapshot
 from .profile import scan
 from .report import export
+from .timeline import collection, text_timeline, timeline
 
 
 def display(snapshot):
@@ -38,8 +39,15 @@ def main():
     report.add_argument("out", type=Path)
     report.add_argument("--redact", action="store_true",
                         help="Omit the account, timestamp, source and activity from the HTML")
+    history = commands.add_parser("timeline", help="Show chronological changes in a snapshot folder")
+    history.add_argument("folder", type=Path)
+    history.add_argument("--json", action="store_true")
     args = parser.parse_args()
     try:
+        if args.command == "timeline":
+            result = timeline(collection(args.folder))
+            print(json.dumps(result, indent=2) if args.json else "\n".join(text_timeline(result)))
+            return
         if args.command == "report":
             export(load_snapshot(args.snapshot), args.out, redact=args.redact)
             print(f"Created {args.out}")

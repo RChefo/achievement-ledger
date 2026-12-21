@@ -12,6 +12,7 @@ SOURCES = (
     "ledger/profile.py",
     "ledger/report.py",
     "ledger/report.css",
+    "ledger/timeline.py",
 )
 
 
