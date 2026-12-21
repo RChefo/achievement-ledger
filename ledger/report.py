@@ -1,10 +1,9 @@
 """Build an offline HTML document from a validated snapshot."""
-from datetime import datetime, timezone
 from html import escape
 from importlib.resources import files
 
 from .activity import TARGETS, estimate
-from .history import validate
+from .history import instant, validate
 
 
 def title(slug):
@@ -40,7 +39,7 @@ def section(data, slug):
 def render(data):
     validate(data)
     user = escape(data["login"])
-    date = datetime.fromisoformat(data["read_at"]).astimezone(timezone.utc)
+    date = instant(data["read_at"])
     source = "Public profile" if data["source"] == "public" else "Saved page"
     badges = sorted(data["badges"].items())
     items = "".join(f"<li>{escape(title(s))}<span>{t}</span></li>" for s, t in badges)

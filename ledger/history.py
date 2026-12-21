@@ -1,26 +1,46 @@
 """Versioned snapshots and visibility-aware comparisons."""
-from datetime import datetime
+from datetime import datetime, timezone
 import json
+import re
 
 from .profile import SLUG, TIERS, login
 
 LIMIT = 128_000
 
 
+def instant(value):
+    if not isinstance(value, str) or not re.fullmatch(
+        r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
+        r"(?:\.[0-9]{1,6})?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])", value
+    ):
+        raise ValueError("Expected an ISO timestamp with a time zone")
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(timezone.utc)
+    except (ValueError, OverflowError) as exc:
+        raise ValueError("Invalid snapshot date") from exc
+
+
+def unique_keys(pairs):
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError("Duplicate JSON field in snapshot")
+        obj[key] = value
+    return obj
+
+
 def validate(data):
-    if not isinstance(data, dict) or data.get("version") != 1:
+    if not isinstance(data, dict) or type(data.get("version")) is not int or data["version"] != 1:
         raise ValueError("Expected an Achievement Ledger v1 snapshot")
     login(data.get("login"))
     if data.get("source") not in ("file", "public"):
         raise ValueError("Missing or invalid snapshot source")
-    timestamp = data.get("read_at")
-    if not isinstance(timestamp, str) or not datetime.fromisoformat(timestamp).tzinfo:
-        raise ValueError("Expected a timestamp with a time zone")
+    instant(data.get("read_at"))
     cards = data.get("badges")
     if not isinstance(cards, dict) or not cards:
         raise ValueError("Snapshot has no visible badges")
     for slug, tier in cards.items():
-        if not SLUG.fullmatch(slug) or tier not in TIERS:
+        if not isinstance(slug, str) or not SLUG.fullmatch(slug) or tier not in TIERS:
             raise ValueError("Snapshot contains invalid cards")
     activity = data.get("activity", {})
     if not isinstance(activity, dict) or any(
@@ -38,15 +58,18 @@ def load_snapshot(path):
     if len(raw) > LIMIT:
         raise ValueError("Snapshot is too large")
     try:
-        return validate(json.loads(raw.decode("utf-8-sig")))
+        return validate(json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_keys))
     except RecursionError as error:
         raise ValueError("Snapshot is nested too deeply") from error
 
 
 def save_snapshot(path, data):
     payload = json.dumps(validate(data), indent=2, sort_keys=True) + "\n"
-    with path.open("x", encoding="utf-8") as stream:
-        stream.write(payload)
+    encoded = payload.encode("utf-8")
+    if len(encoded) > LIMIT:
+        raise ValueError("Snapshot is too large to read back")
+    with path.open("xb") as stream:
+        stream.write(encoded)
 
 
 def compare(before, after):
@@ -54,7 +77,7 @@ def compare(before, after):
     validate(after)
     if before["login"].lower() != after["login"].lower():
         raise ValueError("Cannot compare different profiles")
-    if datetime.fromisoformat(before["read_at"]) > datetime.fromisoformat(after["read_at"]):
+    if instant(before["read_at"]) > instant(after["read_at"]):
         raise ValueError("Supply the older snapshot first")
     past, current = before["badges"], after["badges"]
     events = []
