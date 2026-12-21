@@ -23,6 +23,8 @@ class Cards(HTMLParser):
         self.badges = {}
         self.card = None
         self.tier = None
+        self.label = None
+        self.image = None
         self.in_title = False
         self.title = ""
 
@@ -35,25 +37,41 @@ class Cards(HTMLParser):
             if not SLUG.fullmatch(slug or "") or self.card or slug in self.badges:
                 raise ValueError("Invalid or duplicate achievement card")
             self.card = slug
-            self.tier = "Base"
+            self.tier = None
+            self.image = None
+        if self.card and tag == "img":
+            filename = (attributes.get("src") or "").rsplit("/", 1)[-1]
+            match = re.match(re.escape(self.card) + r"-(default|bronze|silver|gold)-", filename)
+            if match:
+                self.image = "Base" if match[1] == "default" else match[1].title()
         if self.card and tag == "span":
             classes = (attributes.get("class") or "").split()
-            if "achievement-tier-label" in classes:
-                labels = [c.split("--", 1)[1].title() for c in classes
-                          if c.startswith("achievement-tier-label--")]
-                if len(labels) != 1 or labels[0] not in TIERS[1:]:
+            labels = [c.split("--", 1)[1].title() for c in classes
+                      if c.startswith("achievement-tier-label--")]
+            if "achievement-tier-label" in classes or labels:
+                if self.tier or len(labels) != 1 or labels[0] not in TIERS[1:]:
                     raise ValueError("Unknown achievement tier on GitHub")
                 self.tier = labels[0]
+                self.label = ""
 
     def handle_data(self, data):
+        if self.label is not None:
+            self.label += data
         if self.in_title:
             self.title += data
 
     def handle_endtag(self, tag):
         if tag == "title":
             self.in_title = False
+        if tag == "span" and self.label is not None:
+            expected = TIERS.index(self.tier) + 1
+            if not re.fullmatch(rf"[xX×]\s*{expected}", self.label.strip()):
+                raise ValueError("Achievement multiplier disagrees with the tier")
+            self.label = None
         if tag == "details" and self.card:
-            self.badges[self.card] = self.tier
+            if self.label is not None or (self.image and self.image != (self.tier or "Base")):
+                raise ValueError("Incomplete or contradictory achievement card")
+            self.badges[self.card] = self.tier or "Base"
             self.card = None
 
 
@@ -62,7 +80,8 @@ def parse_page(user, html):
     parser.feed(html)
     parser.close()
     title = " ".join(parser.title.split()).lower()
-    if not title.startswith(login(user).lower() + " / achievements"):
+    expected = login(user).lower() + " / achievements"
+    if title not in (expected, expected + " · github"):
         raise ValueError("Expected this user's GitHub Achievements tab")
     if parser.card or not parser.badges:
         raise ValueError("No complete set of visible cards. Check visibility or page format.")

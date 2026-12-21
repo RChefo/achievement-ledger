@@ -18,8 +18,26 @@ PAGE = """
 class ProfileTests(unittest.TestCase):
     def test_ignores_sidebar_and_reads_tiers(self):
         self.assertEqual(parse_page("demo", PAGE), {"quickdraw": "Base", "pull-shark": "Bronze"})
-        for tier in ("silver", "gold"):
-            self.assertEqual(parse_page("DEMO", PAGE.replace("bronze", tier))["pull-shark"], tier.title())
+        for tier, multiplier in (("silver", "×3"), ("gold", "x4")):
+            page = PAGE.replace("bronze", tier).replace("x2", multiplier)
+            self.assertEqual(parse_page("DEMO", page)["pull-shark"], tier.title())
+
+    def test_contradictory_or_missing_tier_signals_fail_closed(self):
+        img = '<img src="https://example.org/pull-shark-silver-123.png">'
+        for page in (PAGE.replace("x2", "x4"), PAGE.replace("x2", ""),
+                     PAGE.replace("Achievements", "AchievementsArchive"),
+                     PAGE.replace(">x2", ">" + img + "x2"),
+                     PAGE.replace("</span>\n</details>", "</details>")):
+            with self.subTest(page=page), self.assertRaises(ValueError):
+                parse_page("Demo", page)
+
+    def test_tier_modifier_alone_cannot_silently_downgrade(self):
+        page = PAGE.replace("achievement-tier-label other ", "")
+        self.assertEqual(parse_page("Demo", page)["pull-shark"], "Bronze")
+        stripped = page.replace('class="achievement-tier-label--bronze"',
+                                'class="renamed"').replace(">x2", '><img src="pull-shark-bronze-abc.png">x2')
+        with self.assertRaises(ValueError):
+            parse_page("Demo", stripped)
 
     def test_rejects_unsafe_logins(self):
         for name in ("", "x" * 40, "x--y", "a/", "a?", "-x", "x-", "x.exe", None):
