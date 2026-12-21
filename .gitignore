@@ -3,6 +3,9 @@ __pycache__/
 .venv/
 dist/
 *.html
+!examples/first.html
+!examples/later.html
+demo/
 *.json
 *.pyz
 *.csv
