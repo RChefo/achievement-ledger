@@ -17,6 +17,18 @@ The default scan makes one public request to the [Achievements tab](https://gith
 python -m ledger scan octocat --from-html profile.html
 ```
 
+## Track changes over time
+
+Save a baseline, take another snapshot after contributing and compare the two offline.
+
+```sh
+python -m ledger scan octocat --save before.json
+python -m ledger scan octocat --save after.json
+python -m ledger diff before.json after.json
+```
+
+An existing file is never overwritten. The comparison checks the account and timestamps. A change from Bronze to Silver appears as an upgrade. A newly visible card could have been unhidden. A card that disappears is reported as no longer visible. Add `--json` to `diff` to consume the changes in another tool.
+
 ## What a scan means
 
 - **Base** means GitHub displays the card without a tier multiplier. Bronze, Silver and Gold come from the tier labels on the cards.
