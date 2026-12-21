@@ -1,0 +1,30 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the task in your own words. Please leave out tokens, account names,
+        local paths, real snapshots, full HTML and private contribution counts.
+        The offline walkthrough includes sample data you can use instead.
+  - type: textarea
+    id: question
+    attributes:
+      label: What are you trying to do?
+      description: Include the Ledger command and what you expected to learn.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of Ledger is involved?
+      options:
+        - Installation or downloads
+        - Visible achievements and award dates
+        - Activity estimates
+        - Snapshots and timelines
+        - Reports and exports
+        - Something else
+  - type: textarea
+    id: tried
+    attributes:
+      label: What have you tried?
+      description: A short example with synthetic data helps other users reproduce the question.
