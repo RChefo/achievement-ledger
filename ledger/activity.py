@@ -18,6 +18,17 @@ UNITS = {
     "starstruck": "stars on one project",
 }
 PAGE = "pageInfo { hasNextPage endCursor }"
+PUBLIC_MERGES = """
+query($cursor: String) {
+  viewer {
+    login
+    pullRequests(first: 100, after: $cursor, states: MERGED) {
+      nodes { repository { isPrivate } }
+      %s
+    }
+  }
+}
+""" % PAGE
 PROJECTS = """
 query($cursor: String) {
   viewer {
@@ -88,12 +99,18 @@ def pages(query, field, user):
         seen.add(cursor)
 
 
-def totals(user):
+def totals(user, public_prs=False):
     stars = accepted = 0
     try:
         for viewer, projects in pages(PROJECTS, "repositories", user):
             merged = checked(viewer["pullRequests"]["totalCount"], int)
             stars = max([stars] + [checked(row["stargazerCount"], int) for row in projects])
+        if public_prs:
+            merged = 0
+            for _, pulls in pages(PUBLIC_MERGES, "pullRequests", user):
+                for pull in pulls:
+                    if not checked(pull["repository"]["isPrivate"], bool):
+                        merged += 1
         for _, comments in pages(ANSWERS, "repositoryDiscussionComments", user):
             for comment in comments:
                 if not checked(comment["isAnswer"], bool):
@@ -114,6 +131,8 @@ def estimate(data, slug):
     count = data.get("activity", {}).get(slug)
     row = {"tier": tier, "count": count, "unit": UNITS[slug],
            "targets": dict(zip(TIERS, targets)), "next": None, "gap": None, "gold_gap": None}
+    if slug == "pull-shark" and data.get("pr_scope") == "public":
+        row["unit"] = "authored PRs merged in public repositories"
     if next_index < len(TIERS):
         row["next"] = TIERS[next_index]
         if count is not None:
@@ -122,9 +141,11 @@ def estimate(data, slug):
     return row
 
 
-def progress(user):
+def progress(user, public_prs=False):
     data = scan(user)
-    data["activity"] = totals(user)
+    data["activity"] = totals(user, public_prs)
+    if public_prs:
+        data["pr_scope"] = "public"
     return data
 
 

@@ -47,7 +47,7 @@ def scan_command(args):
 
 
 def progress_command(args):
-    snapshot = progress(args.user)
+    snapshot = progress(args.user, public_prs=args.public_prs)
     persist(args, snapshot)
     print(json.dumps(snapshot, indent=2) if args.json else describe(snapshot))
 
@@ -128,6 +128,8 @@ def make_parser():
     activity = commands.add_parser("progress", help="Estimate milestones for the signed-in gh account")
     activity.set_defaults(handler=progress_command)
     activity.add_argument("user")
+    activity.add_argument("--public-prs", action="store_true",
+                          help="Count only merged PRs in currently public repositories")
     activity.add_argument("--json", action="store_true", help="Print the snapshot with counts")
     destinations(activity)
     report = commands.add_parser("report", help="Render a snapshot or a folder of readings as HTML")
