@@ -21,6 +21,10 @@ python -m ledger scan octocat --json
 
 The default scan makes one public request to the [Achievements tab](https://github.com/octocat?tab=achievements). To work offline, save the HTML of your own Achievements tab and read it locally.
 
+On Windows, use `--save` for a portable UTF-8 JSON file. Ledger also reads JSON redirected by Windows PowerShell and saved pages with a UTF-16 byte order mark. The input limits apply to bytes on disk.
+
+If a converted page fails the title check, use the original HTML. When reading a UTF-8 file in Windows PowerShell, specify `Get-Content -Encoding UTF8` to preserve the title separator.
+
 ```sh
 python -m ledger scan octocat --from-html profile.html
 ```

@@ -1,4 +1,5 @@
 """Extract only the cards from the Achievements tab, ignoring sidebar copies."""
+from codecs import BOM_UTF16_BE, BOM_UTF16_LE
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 import re
@@ -99,10 +100,12 @@ def scan(user, saved_page=None):
             data = response.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise ValueError("Page exceeds the 4 MB input limit")
+    # Windows PowerShell redirects native output to BOM-marked UTF-16.
+    encoding = "utf-16" if saved_page and data.startswith((BOM_UTF16_LE, BOM_UTF16_BE)) else "utf-8-sig"
     return {
         "version": 1,
         "login": user,
         "read_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "source": "file" if saved_page else "public",
-        "badges": parse_page(user, data.decode("utf-8")),
+        "badges": parse_page(user, data.decode(encoding)),
     }
