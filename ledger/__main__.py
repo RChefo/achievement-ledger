@@ -4,6 +4,7 @@ from http.client import HTTPException
 import json
 from pathlib import Path
 
+from .history import compare, load_snapshot, save_snapshot
 from .profile import scan
 
 
@@ -21,9 +22,27 @@ def main():
     check.add_argument("user")
     check.add_argument("--from-html", type=Path, help="Use a local Achievements tab instead")
     check.add_argument("--json", action="store_true", help="Print a machine-readable snapshot")
+    check.add_argument("--save", type=Path, help="Write a new UTF-8 snapshot without overwriting")
+    diff = commands.add_parser("diff", help="Compare two snapshots offline")
+    diff.add_argument("before", type=Path)
+    diff.add_argument("after", type=Path)
+    diff.add_argument("--json", action="store_true", help="Print changes as JSON")
     args = parser.parse_args()
     try:
+        if args.command == "diff":
+            changes = compare(load_snapshot(args.before), load_snapshot(args.after))
+            if args.json:
+                print(json.dumps(changes, indent=2))
+            elif not changes:
+                print("No visible achievement changes.")
+            else:
+                for event in changes:
+                    print(f"{event['badge']}: {event['change']} "
+                          f"({event['before'] or '-'} -> {event['after'] or '-'})")
+            return
         result = scan(args.user, args.from_html)
+        if args.save:
+            save_snapshot(args.save, result)
         if args.json:
             print(json.dumps(result, indent=2))
         else:
