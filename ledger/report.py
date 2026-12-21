@@ -13,6 +13,7 @@ def title(slug):
 def section(data, slug):
     row = estimate(data, slug)
     name = title(slug)
+    visible = f"Current tier · {row['tier']}" if row["tier"] else "Not visible on profile"
     count = row["count"]
     unit = row["unit"]
     amount = f"{count:,} {unit}" if count is not None else f"No count for {unit}"
@@ -30,8 +31,9 @@ def section(data, slug):
     for tier, target in row["targets"].items():
         current = ' class="current" aria-current="step"' if tier == row["tier"] else ""
         steps.append(f"<div{current}><dt>{tier}</dt><dd>{target:,}</dd></div>")
-    return f"""<article>
-    <div><h3>{name}</h3><p>{amount}</p><p class="next">{next_step}</p></div>
+    return f"""<article aria-labelledby="{slug}">
+    <div><h3 id="{slug}">{name} <small>{visible}</small></h3>
+    <p>{amount}</p><p class="next">{next_step}</p></div>
     <dl aria-label="{name} thresholds">{''.join(steps)}</dl>
 </article>"""
 
@@ -68,8 +70,9 @@ Achievement Ledger</strong>
 {stamp}</header>
 <div class="intro"><div><p class="label">{source}</p><h1>{heading}</h1></div>
 <p>Only visible cards confirm a tier. A missing badge may be hidden.</p></div>
-<section><h2>Visible achievements ({len(badges)})</h2><ul>{items}</ul></section>
-<section><div class="line"><h2>Progress toward Gold</h2>
+<section aria-labelledby="cards"><h2 id="cards">Visible achievements ({len(badges)})</h2>
+<ul role="list">{items}</ul></section>
+<section aria-labelledby="goals"><div class="line"><h2 id="goals">Progress toward Gold</h2>
 <span class="label">Estimated targets</span></div>{activity}
 <p class="note">Highlighted cells show the tier on the profile. The numbers are community estimates.
 GitHub keeps its exact rules private. Activity totals may include private work and may differ from eligible counts.</p></section>

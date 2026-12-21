@@ -7,6 +7,15 @@ from tests.test_history import sample
 
 
 class ReportTests(unittest.TestCase):
+    def test_progress_does_not_rely_on_color_alone(self):
+        doc = render(sample(**{"pull-shark": "Silver"}))
+        self.assertIn("Current tier · Silver", doc)
+        self.assertEqual(doc.count("Not visible on profile"), 3)
+        self.assertIn('aria-labelledby="pull-shark"', doc)
+        self.assertIn('id="pull-shark"', doc)
+        self.assertIn("forced-colors:active", doc)
+        self.assertIn("prefers-color-scheme:dark", doc)
+
     def test_redaction_removes_identifiers_and_derived_gaps_from_source(self):
         data = dict(sample(**{"pull-shark": "Bronze"}), login="private-account-75",
                     activity={"pull-shark": 117}, source="file")
