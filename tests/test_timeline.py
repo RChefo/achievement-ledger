@@ -3,7 +3,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from ledger.history import save_snapshot
-from ledger.timeline import collection, text_timeline, timeline
+from ledger.timeline import collection, record, text_timeline, timeline
 from tests.test_history import sample
 
 
@@ -15,6 +15,24 @@ class TimelineTests(unittest.TestCase):
 
     def put(self, filename, **data):
         save_snapshot(self.root / filename, dict(sample(a="Bronze"), **data))
+
+    def test_archive_isolates_accounts_and_normalizes_names(self):
+        base = sample(x="Gold")
+        first = record(self.root, base)
+        second = record(self.root, dict(base, login="DEMO", read_at="2026-10-13T12:00:00Z"))
+        other = record(self.root, dict(base, login="CON"))
+        self.assertEqual(first.parent, second.parent)
+        self.assertEqual(other.parent.name, "user-con")
+        self.assertEqual(len(collection(first.parent)), 2)
+        self.assertIn("20261012T133200", first.name)
+
+    def test_archive_preserves_existing_readings(self):
+        base = sample(x="Silver")
+        path = record(self.root, base)
+        for stamp in (base["read_at"], "2021-01-01T00:00:00Z"):
+            with self.assertRaisesRegex(ValueError, "already"):
+                record(self.root, dict(base, read_at=stamp))
+        self.assertEqual(collection(path.parent), [base])
 
     def test_chronological_across_timezones_and_identical_copies(self):
         self.put("z.json", read_at="2026-04-02T01:00:00+03:00")

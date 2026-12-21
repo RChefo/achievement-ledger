@@ -1,7 +1,7 @@
 """Read and order an offline collection without assuming filename chronology."""
 from pathlib import Path
 
-from .history import changes, instant, load_snapshot
+from .history import changes, instant, load_snapshot, save_snapshot, validate
 
 
 def collection(folder: Path):
@@ -27,6 +27,27 @@ def collection(folder: Path):
     if not by_date:
         raise ValueError("No JSON snapshots in this directory")
     return [by_date[i] for i in sorted(by_date)]
+
+
+def record(root, data):
+    """Keep accounts in separate directories and refuse timestamp collisions."""
+    validate(data)
+    user = data["login"].lower()
+    # Prefix the directory to avoid Windows device names such as CON and NUL.
+    target = root / ("user-" + user)
+    if target.is_symlink():
+        raise ValueError("The account directory cannot be a symbolic link")
+    target.mkdir(mode=0o700, parents=True, exist_ok=True)
+    stamp = instant(data["read_at"])
+    path = target / (stamp.strftime("%Y%m%dT%H%M%S%fZ") + ".json")
+    if any(target.glob("*.json")):
+        existing = collection(target)
+        if existing[0]["login"].lower() != user:
+            raise ValueError("Account directory contains a different profile")
+        if stamp <= instant(existing[-1]["read_at"]):
+            raise ValueError("Archive already has an equal or later reading")
+    save_snapshot(path, data)
+    return path
 
 
 def timeline(records):
