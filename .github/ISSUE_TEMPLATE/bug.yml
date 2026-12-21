@@ -1,0 +1,35 @@
+name: Report a reproducible problem
+description: Share a minimal example of a Ledger defect using fictional data.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For usage questions, visit [Q&A](https://github.com/RChefo/achievement-ledger/discussions/categories/q-a).
+        This form is public. Remove tokens, personal details and private activity.
+        Do not upload account snapshots or saved GitHub pages.
+  - type: input
+    id: version
+    attributes:
+      label: Ledger version
+      description: Run with --version or give the source commit.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How can we reproduce the problem?
+      description: Use the sample pages under examples/ where possible.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened and what did you expect?
+      description: Include only the relevant output with fictional names and counts.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Share the operating system, Python version and whether you ran the wheel, archive or checkout.

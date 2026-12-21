@@ -157,6 +157,8 @@ Use `--json` with `scan`, `progress`, `diff`, `timeline` or `guide` for machine-
 
 ## Development
 
+See the [contribution guide](CONTRIBUTING.md) for safe example data, compatibility checks and how to submit a focused change.
+
 Run `python -m unittest discover -v`. The tests use synthetic pages and require no network access. When reporting a parsing issue, share a minimal example with personal and private repository information removed.
 
 To build from source, run `python build.py`. The archive and its SHA-256 checksum go to `dist/`. Each build uses a fixed list of runtime files and stable ZIP metadata. The test suite builds the application twice, compares the bytes and exercises the archive from an isolated directory.
