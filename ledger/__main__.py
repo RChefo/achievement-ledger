@@ -5,6 +5,7 @@ import json
 import sys
 from pathlib import Path
 
+from . import __version__
 from .activity import UNITS, describe, progress
 from .award import inspect_award
 from .guide import entries, guide_text
@@ -104,6 +105,7 @@ def award_command(args):
 
 def make_parser():
     parser = argparse.ArgumentParser(description="Inspect visible GitHub achievement cards.")
+    parser.add_argument("--version", action="version", version=f"Achievement Ledger {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
     award = commands.add_parser("award", help="Check a visible card and its first unlock time")
     award.set_defaults(handler=award_command)
