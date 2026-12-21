@@ -4,6 +4,7 @@ from http.client import HTTPException
 import json
 from pathlib import Path
 
+from .activity import describe, progress
 from .history import compare, load_snapshot, save_snapshot
 from .profile import scan
 
@@ -27,8 +28,17 @@ def main():
     diff.add_argument("before", type=Path)
     diff.add_argument("after", type=Path)
     diff.add_argument("--json", action="store_true", help="Print changes as JSON")
+    activity = commands.add_parser("progress", help="Estimate milestones for the signed-in gh account")
+    activity.add_argument("user")
+    activity.add_argument("--save", type=Path, help="Save a new snapshot with aggregate counts")
     args = parser.parse_args()
     try:
+        if args.command == "progress":
+            snapshot = progress(args.user)
+            if args.save:
+                save_snapshot(args.save, snapshot)
+            print(describe(snapshot))
+            return
         if args.command == "diff":
             changes = compare(load_snapshot(args.before), load_snapshot(args.after))
             if args.json:

@@ -29,6 +29,25 @@ python -m ledger diff before.json after.json
 
 An existing file is never overwritten. The comparison checks the account and timestamps. A change from Bronze to Silver appears as an upgrade. A newly visible card could have been unhidden. A card that disappears is reported as no longer visible. Add `--json` to `diff` to consume the changes in another tool.
 
+## Estimate the distance to Gold
+
+For your own account, sign in with [GitHub CLI](https://cli.github.com/) and substitute its active username.
+
+```sh
+python -m ledger progress octocat --save progress.json
+```
+
+Only `progress` uses `gh`. It checks the authenticated account and reads aggregate activity through GitHub GraphQL. Keep this file private. The total number of merged PRs can include private work. The snapshot stores no repository names or discussion text.
+
+| Achievement | Base | Bronze | Silver | Gold | Activity used |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Pull Shark | 2 | 16 | 128 | 1,024 | Merged PRs you opened |
+| Pair Extraordinaire | 1 | 10 | 24 | 48 | Eligible coauthored PR count unavailable |
+| Galaxy Brain | 2 | 8 | 16 | 32 | Public accepted replies outside [GitHub Community](https://github.com/orgs/community/discussions/106536) |
+| Starstruck | 16 | 128 | 512 | 4,096 | Most stars on one public, owned, non-fork repository |
+
+The [tier estimates](https://github.com/Schweinepriester/github-profile-achievements#tiers) are community observations. Eligibility can differ from visible activity. The tool never infers that a tier was awarded from a count. It reads the profile for that.
+
 ## What a scan means
 
 - **Base** means GitHub displays the card without a tier multiplier. Bronze, Silver and Gold come from the tier labels on the cards.
@@ -36,7 +55,7 @@ An existing file is never overwritten. The comparison checks the account and tim
 - A local scan records the time the file was read. The saved page may be older. Keep saved HTML private.
 - The page layout can change. [GitHub explains how achievement visibility and eligibility work](https://docs.github.com/en/account-and-profile/reference/profile-reference#earning-achievements).
 
-The reader does not edit repositories, generate activity or request credentials. It uses only the Python standard library.
+The reader does not edit repositories, generate activity or request credentials. The Python code uses only the standard library.
 
 ## Development
 
