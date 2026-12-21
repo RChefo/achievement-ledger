@@ -77,6 +77,15 @@ The [tier estimates](https://github.com/Schweinepriester/github-profile-achievem
 
 If `progress` fails, run `gh auth status --hostname github.com` to confirm the active account. The command stops on partial responses or malformed counts. It never treats an unavailable page of results as zero activity. The offline commands remain usable without GitHub CLI.
 
+## Export a spreadsheet table
+
+```sh
+python -m ledger csv records/user-octocat milestones.csv
+python -m ledger csv progress.json latest.csv
+```
+
+The UTF-8 CSV contains one row per reading for every tracked milestone and each additional visible card. Filter on the achievement column and sort by UTC timestamp. A blank count means the measurement was unavailable. A measured zero remains 0. The file omits the username but can contain private activity totals.
+
 ## View or print a report
 
 ```sh

@@ -5,3 +5,4 @@ dist/
 *.html
 *.json
 *.pyz
+*.csv
