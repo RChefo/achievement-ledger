@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from .activity import UNITS, describe, progress
+from .award import inspect_award
 from .guide import entries, guide_text
 from .history import changes, load_snapshot, save_snapshot
 from .profile import scan
@@ -92,9 +93,23 @@ def report_command(args):
     print(f"Created {args.out}")
 
 
+def award_command(args):
+    item = inspect_award(args.user, args.badge)
+    if args.json:
+        print(json.dumps(item, indent=2))
+        return
+    print(f"{item['badge']}  |  Current tier: {item['tier']}")
+    print(f"First unlocked: {item['first_unlocked']}\n{item['profile']}")
+
+
 def make_parser():
     parser = argparse.ArgumentParser(description="Inspect visible GitHub achievement cards.")
     commands = parser.add_subparsers(dest="command", required=True)
+    award = commands.add_parser("award", help="Check a visible card and its first unlock time")
+    award.set_defaults(handler=award_command)
+    award.add_argument("user")
+    award.add_argument("badge")
+    award.add_argument("--json", action="store_true")
     check = commands.add_parser("scan", help="Read a profile or a saved GitHub page")
     check.set_defaults(handler=scan_command)
     check.add_argument("user")

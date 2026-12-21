@@ -23,6 +23,10 @@ The default scan makes one public request to the [Achievements tab](https://gith
 python -m ledger scan octocat --from-html profile.html
 ```
 
+## Check when a badge first appeared
+
+`python -m ledger award octocat pull-shark` checks the public cards and requests the detail view of that one visible badge. The timestamp refers to the initial award, even if the current tier is higher. `--json` provides the original time in UTC, current tier and the GitHub link. Event links and collaborator names are omitted.
+
 ## Track changes over time
 
 Save a baseline, take another snapshot after contributing and compare the two offline.
