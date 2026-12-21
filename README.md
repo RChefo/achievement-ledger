@@ -164,4 +164,8 @@ For usage questions, use [Q&A](https://github.com/RChefo/achievement-ledger/disc
 
 ### Distribution checks
 
+For a release, run `python release.py` from a clean checkout. This stages the wheel, portable application and a combined SHA-256 manifest in a new version directory under `dist/`. The staging command rejects unexpected archive entries, stale runtime files and an existing destination. It never creates a tag or uploads anything.
+
+Check an unpacked release directory with `sha256sum -c SHA256SUMS.txt` on Linux or `shasum -a 256 -c SHA256SUMS.txt` on macOS. On Windows, use `Get-FileHash -Algorithm SHA256` on each file and compare the hashes with the matching manifest entries.
+
 CI runs on Linux, Windows and macOS. To repeat the packaging check in an active virtual environment, run `python build.py`, `python -m pip install --no-deps .` and `python -I tools/check_install.py`. The check uses a temporary directory and synthetic HTML. It compares the console command and the archive, including the rendered stylesheet.
