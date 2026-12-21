@@ -4,7 +4,13 @@ Read the achievement cards GitHub actually displays on a profile. Keep a small l
 
 ## Quick start
 
-With Python 3.10 or newer, run these commands from the repository root. Replace `octocat` with your username.
+Download [achievement-ledger.pyz](https://github.com/RChefo/achievement-ledger/releases/latest/download/achievement-ledger.pyz) and use Python 3.10 or newer. No installation is required. Replace `octocat` with your username.
+
+```sh
+python achievement-ledger.pyz scan octocat
+```
+
+The examples below run from a source checkout. With the single-file download, replace `python -m ledger` with `python achievement-ledger.pyz`.
 
 ```sh
 python -m ledger scan octocat
@@ -68,3 +74,7 @@ The reader does not edit repositories, generate activity or request credentials.
 ## Development
 
 Run `python -m unittest discover -v`. The tests use synthetic pages and require no network access. When reporting a parsing issue, share a minimal example with personal and private repository information removed.
+
+To build from source, run `python build.py`. The archive and its SHA-256 checksum go to `dist/`. Each build uses a fixed list of runtime files and stable ZIP metadata. The test suite builds the application twice, compares the bytes and exercises the archive from an isolated directory.
+
+For usage questions, use [Q&A](https://github.com/RChefo/achievement-ledger/discussions/categories/q-a). Please keep snapshots, profile HTML and account details private.
