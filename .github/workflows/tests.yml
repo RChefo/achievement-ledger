@@ -36,3 +36,6 @@ jobs:
           python -m pip install --no-deps .
       - name: Compare installed and portable reports outside the checkout
         run: python -I tools/check_install.py
+      - name: Stage release assets and verify the fictional example
+        if: matrix.os == 'ubuntu-latest'
+        run: python release.py

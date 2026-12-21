@@ -9,9 +9,11 @@ from zipfile import ZipFile
 
 from build import ROOT, SOURCES, build
 from ledger import __version__
+from ledger.explorer import render_explorer, sample_archive
 
 DIST = f"achievement_ledger-{__version__}"
 WHEEL = f"{DIST}-py3-none-any.whl"
+DEMO = "sample-archive.html"
 METADATA = {"METADATA", "WHEEL", "entry_points.txt", "top_level.txt", "RECORD"}
 
 
@@ -27,11 +29,16 @@ def verify_members(path, extras):
                 raise ValueError(f"Stale runtime file in {path.name}: {name}")
 
 
-def manifest(portable, wheel):
+def manifest(portable, wheel, example=None):
     verify_members(portable, {"__main__.py"})
     verify_members(wheel, {f"{DIST}.dist-info/{name}" for name in METADATA})
-    return "".join(f"{sha256(path.read_bytes()).hexdigest()}  {path.name}\n"
-                   for path in (portable, wheel))
+    assets = [portable, wheel]
+    if example is not None:
+        expected = render_explorer(sample_archive(), example=True).encode("utf-8")
+        if example.name != DEMO or example.read_bytes() != expected:
+            raise ValueError("Expected the built-in fictional archive")
+        assets.append(example)
+    return "".join(f"{sha256(path.read_bytes()).hexdigest()}  {path.name}\n" for path in assets)
 
 
 def stage(destination):
@@ -44,9 +51,12 @@ def stage(destination):
         env = dict(os.environ, SOURCE_DATE_EPOCH="946684800")
         subprocess.run([sys.executable, "-m", "pip", "wheel", "--no-deps", "--wheel-dir",
                         str(folder), str(ROOT)], env=env, check=True)
-        checksums = manifest(portable, wheel)
+        example = folder / DEMO
+        subprocess.run([sys.executable, "-I", str(portable), "explore", "--example", str(example)],
+                       check=True, cwd=folder)
+        checksums = manifest(portable, wheel, example)
         destination.mkdir(parents=True)
-        for path in (portable, wheel):
+        for path in (portable, wheel, example):
             (destination / path.name).write_bytes(path.read_bytes())
         (destination / "SHA256SUMS.txt").write_bytes(checksums.encode("ascii"))
         return destination

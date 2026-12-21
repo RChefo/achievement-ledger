@@ -4,7 +4,8 @@ import unittest
 from zipfile import ZipFile
 
 from build import ROOT, SOURCES, build
-from release import DIST, METADATA, WHEEL, manifest, stage
+from ledger.explorer import explore, sample_archive
+from release import DEMO, DIST, METADATA, WHEEL, manifest, stage
 
 
 class ReleaseTests(unittest.TestCase):
@@ -39,3 +40,12 @@ class ReleaseTests(unittest.TestCase):
             wheel.writestr("saved-profile.json", b"{}")
         with self.assertRaisesRegex(ValueError, "Unexpected"):
             manifest(self.archive, self.wheel)
+
+    def test_example_manifest_rejects_any_nonstandard_reading(self):
+        self.wheel_fixture()
+        example = self.root / DEMO
+        explore(sample_archive(), example, example=True)
+        self.assertIn("  " + DEMO + "\n", manifest(self.archive, self.wheel, example))
+        example.write_bytes(example.read_bytes().replace(b"Fictional data", b"Personal data"))
+        with self.assertRaisesRegex(ValueError, "fictional"):
+            manifest(self.archive, self.wheel, example)
