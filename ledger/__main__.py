@@ -8,6 +8,7 @@ from pathlib import Path
 from . import __version__
 from .activity import UNITS, describe, progress
 from .award import inspect_award
+from .doctor import diagnose, healthy
 from .guide import entries, guide_text
 from .history import changes, load_snapshot, save_snapshot
 from .profile import scan
@@ -104,10 +105,25 @@ def award_command(args):
     print(f"First unlocked: {item['first_unlocked']}\n{item['profile']}")
 
 
+def doctor_command(args):
+    result = diagnose(args.github)
+    if args.json:
+        print(json.dumps(result, indent=2))
+    else:
+        for field, value in result.items():
+            print(f"{field:18} {value}")
+    if not healthy(result):
+        raise SystemExit(1)
+
+
 def make_parser():
     parser = argparse.ArgumentParser(description="Inspect visible GitHub achievement cards.")
     parser.add_argument("--version", action="version", version=f"Achievement Ledger {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
+    doctor = commands.add_parser("doctor", help="Check the installation without revealing account details")
+    doctor.set_defaults(handler=doctor_command)
+    doctor.add_argument("--github", metavar="USER", help="Also test public cards and gh account match")
+    doctor.add_argument("--json", action="store_true")
     award = commands.add_parser("award", help="Check a visible card and its first unlock time")
     award.set_defaults(handler=award_command)
     award.add_argument("user")

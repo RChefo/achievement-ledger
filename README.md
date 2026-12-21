@@ -79,7 +79,7 @@ For your own account, sign in with [GitHub CLI](https://cli.github.com/) and sub
 python -m ledger progress octocat --save progress.json
 ```
 
-Only `progress` uses `gh`. It checks the authenticated account and reads aggregate activity through GitHub GraphQL. Keep this file private. The total number of merged PRs can include private work. The snapshot stores no repository names or discussion text.
+`progress` uses `gh` to check the authenticated account and read aggregate activity through GitHub GraphQL. Keep this file private. The total number of merged PRs can include private work. The snapshot stores no repository names or discussion text.
 
 | Achievement | Base | Bronze | Silver | Gold | Activity used |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -134,6 +134,12 @@ Use `python -m ledger guide` for the full reference or `python -m ledger guide "
 - The page layout can change. [GitHub explains how achievement visibility and eligibility work](https://docs.github.com/en/account-and-profile/reference/profile-reference#earning-achievements).
 
 The reader does not edit repositories, generate activity or request credentials. The Python code uses only the standard library.
+
+## Troubleshoot the installation
+
+`python -m ledger doctor` checks the installed version, bundled styles and a sample parser input offline. Missing GitHub CLI is fine for offline use. To test public profile access and verify that the active CLI account matches, run `python -m ledger doctor --github octocat` with your own username. This optional mode contacts GitHub and requires `gh`.
+
+The output omits account names, paths and raw API errors. Use `--json` for a structured diagnostic. Review the system and version details before sharing.
 
 ## Command output
 
