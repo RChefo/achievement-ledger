@@ -90,7 +90,8 @@ def timeline_command(args):
 
 
 def report_command(args):
-    export(load_snapshot(args.snapshot), args.out, redact=args.redact)
+    records = collection(args.snapshot) if args.snapshot.is_dir() else [load_snapshot(args.snapshot)]
+    export(records[-1], args.out, redact=args.redact, records=records)
     print(f"Created {args.out}")
 
 
@@ -129,7 +130,7 @@ def make_parser():
     activity.add_argument("user")
     activity.add_argument("--json", action="store_true", help="Print the snapshot with counts")
     destinations(activity)
-    report = commands.add_parser("report", help="Render a saved snapshot as a local HTML file")
+    report = commands.add_parser("report", help="Render a snapshot or a folder of readings as HTML")
     report.set_defaults(handler=report_command)
     report.add_argument("snapshot", type=Path)
     report.add_argument("out", type=Path)

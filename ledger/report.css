@@ -30,6 +30,12 @@ dd { font-size:1.25rem; font-weight:600 }
 .next { color:var(--accent); font-weight:600; margin-top:4px }
 .note { font-size:.94rem; margin-top:16px; max-width:80ch }
 footer { margin-top:32px; border-top:1px solid var(--rule) }
+.trend { margin-top:32px }
+.trend h2 { margin-bottom:8px; break-after:avoid }
+.trend ul { margin-bottom:12px }
+.trend li { break-inside:avoid }
+.trend ol { padding:0; list-style:none }
+.trend time { display:block }
 a { min-height:44px; display:inline-flex; align-items:center; color:var(--accent); text-underline-offset:4px; transition:transform .18s ease-out }
 a:focus-visible { outline:3px solid var(--ink); outline-offset:4px }
 a:active { transform:translateY(1px) }
