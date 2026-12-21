@@ -100,6 +100,10 @@ The [tier estimates](https://github.com/Schweinepriester/github-profile-achievem
 
 Use `progress octocat --public-prs` to count only merged PRs in repositories currently public. This adds a paginated lookup of repository visibility. A change of scope can make a large difference. Comparisons skip the PR delta if the scopes differ, and historical snapshots without a scope keep the default count. This filter cannot determine which contributions GitHub credits.
 
+Use `progress octocat --independent-answers` for a narrower view of public answers. It omits discussions you opened and answers you selected. It also omits selections that cannot be linked to a GitHub user. The question author can accept your reply, or another user with the appropriate permissions can do so. Ledger requests no names for either person. See [who can mark an answer](https://docs.github.com/en/discussions/collaborating-with-your-community-using-discussions/participating-in-a-discussion#marking-a-comment-as-an-answer).
+
+You can combine both filters. The answer filter records `answer_scope` in the snapshot. Ledger skips answer deltas across scopes. The stricter count measures a particular kind of participation. GitHub has not published the exact award criteria.
+
 If `progress` fails, run `gh auth status --hostname github.com` to confirm the active account. The command stops on partial responses or malformed counts. It never treats an unavailable page of results as zero activity. The offline commands remain usable without GitHub CLI.
 
 ## Check one project for questions and collaboration

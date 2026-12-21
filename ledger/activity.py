@@ -47,7 +47,14 @@ query($cursor: String) {
   viewer {
     login
     repositoryDiscussionComments(first: 100, after: $cursor) {
-      nodes { isAnswer discussion { repository { isPrivate nameWithOwner } } }
+      nodes {
+        isAnswer
+        discussion {
+          repository { isPrivate nameWithOwner }
+          viewerDidAuthor
+          answerChosenBy { ... on User { isViewer } }
+        }
+      }
       %s
     }
   }
@@ -101,7 +108,17 @@ def pages(query, field, user):
         seen.add(cursor)
 
 
-def totals(user, public_prs=False):
+def independent(discussion):
+    """Both the question and the selection must come from outside the account."""
+    if checked(discussion["viewerDidAuthor"], bool):
+        return False
+    picker = discussion["answerChosenBy"]
+    if picker is None or "isViewer" not in checked(picker, dict):
+        return False
+    return not checked(picker["isViewer"], bool)
+
+
+def totals(user, public_prs=False, independent_answers=False):
     stars = accepted = 0
     try:
         for viewer, projects in pages(PROJECTS, "repositories", user):
@@ -119,7 +136,8 @@ def totals(user, public_prs=False):
                     continue
                 repo = comment["discussion"]["repository"]
                 if (not checked(repo["isPrivate"], bool)
-                        and checked(repo["nameWithOwner"], str).lower() != "community/community"):
+                        and checked(repo["nameWithOwner"], str).lower() != "community/community"
+                        and (not independent_answers or independent(comment["discussion"]))):
                     accepted += 1
     except (KeyError, TypeError) as exc:
         raise ValueError("Incomplete GitHub results. Retry later.") from exc
@@ -135,6 +153,8 @@ def estimate(data, slug):
            "targets": dict(zip(TIERS, targets)), "next": None, "gap": None, "gold_gap": None}
     if slug == "pull-shark" and data.get("pr_scope") == "public":
         row["unit"] = "authored PRs merged in public repositories"
+    if slug == "galaxy-brain" and data.get("answer_scope") == "independent":
+        row["unit"] = "answers accepted by others on questions from others"
     if next_index < len(TIERS):
         row["next"] = TIERS[next_index]
         if count is not None:
@@ -143,11 +163,13 @@ def estimate(data, slug):
     return row
 
 
-def progress(user, public_prs=False):
+def progress(user, public_prs=False, independent_answers=False):
     data = scan(user)
-    data["activity"] = totals(user, public_prs)
+    data["activity"] = totals(user, public_prs, independent_answers)
     if public_prs:
         data["pr_scope"] = "public"
+    if independent_answers:
+        data["answer_scope"] = "independent"
     return data
 
 

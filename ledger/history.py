@@ -47,6 +47,8 @@ def validate(data):
     activity = data.get("activity", {})
     if data.get("pr_scope", "all") not in ("public", "all"):
         raise ValueError("Invalid pull request scope")
+    if data.get("answer_scope", "public") not in ("public", "independent"):
+        raise ValueError("Invalid discussion answer scope")
     if not isinstance(activity, dict) or any(
         key not in ("pull-shark", "starstruck", "galaxy-brain")
         or type(value) is not int or value < 0
@@ -110,6 +112,8 @@ def changes(before, after):
     common = past.keys() & current.keys()
     if before.get("pr_scope", "all") != after.get("pr_scope", "all"):
         common.discard("pull-shark")
+    if before.get("answer_scope", "public") != after.get("answer_scope", "public"):
+        common.discard("galaxy-brain")
     for slug in sorted(common):
         delta = current[slug] - past[slug]
         if delta:

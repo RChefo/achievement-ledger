@@ -50,7 +50,8 @@ def scan_command(args):
 
 
 def progress_command(args):
-    snapshot = progress(args.user, public_prs=args.public_prs)
+    snapshot = progress(args.user, public_prs=args.public_prs,
+                        independent_answers=args.independent_answers)
     persist(args, snapshot)
     print(json.dumps(snapshot, indent=2) if args.json else describe(snapshot))
 
@@ -186,6 +187,8 @@ def make_parser():
     activity.add_argument("user")
     activity.add_argument("--public-prs", action="store_true",
                           help="Count only merged PRs in currently public repositories")
+    activity.add_argument("--independent-answers", action="store_true",
+                          help="Exclude questions you opened and answers you selected")
     activity.add_argument("--json", action="store_true", help="Print the snapshot with counts")
     destinations(activity)
     project = commands.add_parser("project", help="Check one public project owned by the gh account")
