@@ -4,8 +4,8 @@ from http.client import HTTPException
 import json
 from pathlib import Path
 
-from .activity import describe, progress
-from .history import compare, load_snapshot, save_snapshot
+from .activity import UNITS, describe, progress
+from .history import changes, load_snapshot, save_snapshot
 from .profile import scan
 from .report import export
 
@@ -29,6 +29,7 @@ def main():
     diff.add_argument("before", type=Path)
     diff.add_argument("after", type=Path)
     diff.add_argument("--json", action="store_true", help="Print changes as JSON")
+    diff.add_argument("--activity", action="store_true", help="Also compare measured totals")
     activity = commands.add_parser("progress", help="Estimate milestones for the signed-in gh account")
     activity.add_argument("user")
     activity.add_argument("--save", type=Path, help="Save a new snapshot with aggregate counts")
@@ -48,15 +49,25 @@ def main():
             print(describe(snapshot))
             return
         if args.command == "diff":
-            changes = compare(load_snapshot(args.before), load_snapshot(args.after))
+            result = changes(load_snapshot(args.before), load_snapshot(args.after))
+            events = result["badges"]
             if args.json:
-                print(json.dumps(changes, indent=2))
-            elif not changes:
+                print(json.dumps(result if args.activity else events, indent=2))
+                return
+            if not events:
                 print("No visible achievement changes.")
             else:
-                for event in changes:
+                for event in events:
                     print(f"{event['badge']}: {event['change']} "
                           f"({event['before'] or '-'} -> {event['after'] or '-'})")
+            if args.activity:
+                if not result["comparable"]:
+                    print("No shared activity measurements.")
+                elif not result["activity"]:
+                    print("No changes in shared activity measurements.")
+                for row in result["activity"]:
+                    print(f"{UNITS[row['badge']]}: {row['before']} -> {row['after']} "
+                          f"({row['delta']:+d})")
             return
         result = scan(args.user, args.from_html)
         if args.save:

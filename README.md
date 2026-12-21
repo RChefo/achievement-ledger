@@ -35,6 +35,12 @@ python -m ledger diff before.json after.json
 
 An existing file is never overwritten. The comparison checks the account and timestamps. A change from Bronze to Silver appears as an upgrade. A newly visible card could have been unhidden. A card that disappears is reported as no longer visible. Add `--json` to `diff` to consume the changes in another tool.
 
+For snapshots taken with `progress`, add `--activity` to see increases and decreases in shared counts. The default `diff --json` stays a list of badge changes. With both flags it returns an object with `badges`, `activity` and `comparable` fields. An unavailable count never becomes a zero.
+
+```sh
+python -m ledger diff earlier.json later.json --activity
+```
+
 ## Estimate the distance to Gold
 
 For your own account, sign in with [GitHub CLI](https://cli.github.com/) and substitute its active username.
