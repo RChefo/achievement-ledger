@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import patch
-from ledger.award import first_unlock, inspect_award
+from ledger.award import first_unlock, inspect_award, verified_history, verify
 
 HTML = """<h3>Pull Shark</h3>
 <time datetime="2018-10-01T15:32:33Z"></time>
@@ -10,6 +10,47 @@ HTML = """<h3>Pull Shark</h3>
 
 
 class AwardTests(unittest.TestCase):
+    def history(self, *entries, title="Pull Shark"):
+        page = HTML.replace("Pull Shark", title)
+        rows = "".join(f'<div class="achievement-history-tier"><div>'
+                       f'<a href="/hidden">sensitive#42</a> \u00b7 <span>{event}</span></div></div>'
+                       for event in entries)
+        return f'<badge tier-count="{len(entries)}"></badge>' + page + rows
+
+    def test_verify_only_reports_explicit_ordinals(self):
+        page = self.history("2nd pull request merged", "16th pull request merged")
+        result = verified_history("pull-shark", "Bronze", page)
+        self.assertEqual(result["milestones"], [{"tier": "Base", "count": 2},
+                                               {"tier": "Bronze", "count": 16}])
+        self.assertNotIn("sensitive", str(result))
+        for event, title, count in (("Coauthored with @other123", "Pair Extraordinaire", None),
+                                    ("\u2b50 4096 stars", "Starstruck", 4096),
+                                    ("2nd accepted answer", "Galaxy Brain", 2),
+                                    ("unknown event #12", "Pull Shark", None)):
+            item = verified_history(title.lower().replace(" ", "-"), "Base",
+                                    self.history(event, title=title))
+            self.assertEqual(item["milestones"][0]["count"], count)
+            self.assertNotIn("other123", str(item))
+
+    def test_verify_rejects_partial_or_stale_detail(self):
+        page = self.history("2nd pull request merged")
+        for document in (page, page.replace('tier-count="1"', 'tier-count="2"'),
+                         self.history("one", "two")[:-6]):
+            with self.assertRaises(ValueError):
+                verified_history("pull-shark", "Bronze", document)
+
+    @patch("ledger.award.detail_page")
+    @patch("ledger.award.scan")
+    def test_verify_reads_the_profile_once_and_all_visible_details(self, scan, read):
+        scan.return_value = {"login": "Demo", "read_at": "2026-04-01T00:00:00Z",
+                             "badges": {"pull-shark": "Base", "yolo": "Base"}}
+        read.side_effect = [self.history("2nd pull request merged"),
+                            self.history("Merged without a review", title="YOLO")]
+        self.assertEqual([item["badge"] for item in verify("Demo")["awards"]],
+                         ["pull-shark", "yolo"])
+        scan.assert_called_once_with("Demo")
+        self.assertEqual(read.call_count, 2)
+
     def test_ambiguous_or_wrong_details_are_rejected(self):
         for page in (HTML.replace("Pull Shark", "YOLO"), HTML + HTML, HTML.replace(
                 "achievement-history-unlocked-at", "unknown")):

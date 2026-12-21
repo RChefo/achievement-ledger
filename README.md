@@ -42,6 +42,10 @@ achievement-ledger guide
 
 `python -m ledger award octocat pull-shark` checks the public cards and requests the detail view of that one visible badge. The timestamp refers to the initial award, even if the current tier is higher. `--json` provides the original time in UTC, current tier and the GitHub link. Event links and collaborator names are omitted.
 
+To verify all visible cards, run `python -m ledger verify octocat`. This makes one public request for the profile and one per badge. It checks the badge names, first unlock dates, tier counts and number of history entries. If a card and its detail view disagree, the command stops before printing a partial report.
+
+The numbers in parentheses are milestones explicitly shown in GitHub's English history. For example, a history ending with `Silver (128)` for Pull Shark confirms the event at 128. It does not reveal the current count. Missing numbers stay blank or `null` in `--json` output. The verification report is separate from a snapshot and omits event URLs and co-author identities.
+
 ## Track changes over time
 
 Save a baseline, take another snapshot after contributing and compare the two offline.

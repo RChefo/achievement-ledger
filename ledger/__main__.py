@@ -7,7 +7,7 @@ from pathlib import Path
 
 from . import __version__
 from .activity import UNITS, describe, progress
-from .award import inspect_award
+from .award import inspect_award, verify
 from .doctor import diagnose, healthy
 from .guide import entries, guide_text
 from .history import changes, load_snapshot, save_snapshot
@@ -103,6 +103,19 @@ def report_command(args):
     print(f"Created {args.out}")
 
 
+def verify_command(args):
+    result = verify(args.user)
+    if args.json:
+        print(json.dumps(result, indent=2))
+        return
+    print(f"@{result['login']}   {result['read_at']}   public history")
+    for item in result["awards"]:
+        trail = [entry["tier"] + (f" ({entry['count']:,})" if entry["count"] is not None else "")
+                 for entry in item["milestones"]]
+        print(f"{item['badge']:28} {' -> '.join(trail)}")
+        print(f"  First unlocked: {item['first_unlocked']}")
+
+
 def award_command(args):
     item = inspect_award(args.user, args.badge)
     if args.json:
@@ -152,6 +165,10 @@ def make_parser():
     award.add_argument("user")
     award.add_argument("badge")
     award.add_argument("--json", action="store_true")
+    verify = commands.add_parser("verify", help="Cross-check all visible tiers against award history")
+    verify.set_defaults(handler=verify_command)
+    verify.add_argument("user")
+    verify.add_argument("--json", action="store_true")
     check = commands.add_parser("scan", help="Read a profile or a saved GitHub page")
     check.set_defaults(handler=scan_command)
     check.add_argument("user")
