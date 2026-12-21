@@ -14,6 +14,8 @@ jobs:
             python: "3.10"
           - os: windows-latest
             python: "3.14"
+          - os: macos-15
+            python: "3.13"
     runs-on: ${{ matrix.os }}
     timeout-minutes: 5
     steps:
@@ -25,3 +27,9 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -v
       - run: python -m ledger --help
+      - name: Build portable application and install package
+        run: |
+          python build.py
+          python -m pip install --no-deps .
+      - name: Compare installed and portable reports outside the checkout
+        run: python -I tools/check_install.py
